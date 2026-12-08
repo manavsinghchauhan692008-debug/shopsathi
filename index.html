@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="description" content="ShopSathi — Compare net prices, delivery dates, return safety, and AI TOPSIS scores across Myntra, Flipkart, Amazon, Ajio, Shopsy & ONDC." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ShopSathi — Cross-Platform AI Shopping Assistant" />
+  <meta property="og:description" content="Compare true bank-adjusted net prices, delivery dates, return policies, and 5-Axis TOPSIS scores across Myntra, Flipkart, Amazon, Ajio, Shopsy & ONDC." />
+  <meta property="og:url" content="https://manavsinghchauhan692008-debug.github.io/shopsathi/" />
+  <meta property="og:image" content="https://manavsinghchauhan692008-debug.github.io/shopsathi/assets/icon-512.png" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ea580c'/%3E%3Cstop offset='55%25' stop-color='%23ec4899'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='36' fill='white'%3ES%3C/text%3E%3C/svg%3E" />
+  <title>ShopSathi — Cross-Platform AI Shopping Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="phase2/phase2.css" />
+</head>
+<body>
+  <!-- Single-Row High-Trust Header -->
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="brand">
+        <div class="brand-dot">S</div>
+        <span>ShopSathi</span>
+        <span class="brand-tag">AI v2.6</span>
+      </div>
+      <button type="button" class="loc-pill" id="btnEditLocation" title="Click to change delivery city or pincode">
+        📍 <span id="headerLocation">Haridwar (249401)</span>
+      </button>
+      <div class="phase-switcher" role="tablist" aria-label="ShopSathi Phase Switcher">
+        <button type="button" class="phase-tab-btn active" id="btnPhase1Mode">Phase 1 · MVP</button>
+        <button type="button" class="phase-tab-btn" id="btnPhase2Mode">Phase 2 <span class="p2-badge">Scale</span></button>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="nav-btn algo-accent" id="btnAlgoLab" title="Interactive TOPSIS, Pareto Frontier & 0/1 Knapsack Lab">🧠 Algo Lab</button>
+      <button class="nav-btn" id="btnBudgetCart">
+        🛒 Cart <span class="badge-count" id="cartCount">0</span>
+      </button>
+      <button class="nav-btn" id="btnAlerts">
+        Alerts <span class="badge-count" id="alertCount">0</span>
+      </button>
+      <button class="nav-btn" id="btnCmdPalette" title="Open Spotlight Command Palette (⌘K)" aria-label="Command Palette">⌘K</button>
+      <button class="nav-btn" id="btnThemeToggle" title="Toggle Dark / Light Mode" aria-label="Toggle Dark Mode">🌙</button>
+      <button class="nav-btn" id="btnMoreMenu" aria-label="More tools">⋯ More</button>
+
+      <div class="more-menu" id="moreMenu">
+        <button type="button" class="menu-item" id="btnWaDemo">💬 WhatsApp Companion Bot</button>
+        <button type="button" class="menu-item" id="btnGiftFinder">🎁 AI Gift Finder</button>
+        <button type="button" class="menu-item" id="btnVisualSearchMenu">📷 Search by Photo</button>
+        <button type="button" class="menu-item" id="btnShareLink">🔗 Share Link to Compare</button>
+        <button type="button" class="menu-item" id="btnSizeGuide">📏 Smart Size Guide</button>
+        <button type="button" class="menu-item" id="btnPrivacy">🛡️ Memory &amp; DPDP Privacy</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Above-the-Fold Editorial Bento Hero & Occasion Launcher -->
+  <div class="value-strip">
+    <div class="hero-left">
+      <div class="hero-eyebrow">
+        <span class="hero-live-dot"></span>
+        <span>LIVE ACROSS MYNTRA · FLIPKART · AMAZON · AJIO · SHOPSY · ONDC</span>
+      </div>
+      <div class="hero-title-row">
+        <h1 class="hero-tagline">Ek Chat, Saare Stores, Asli Daam.</h1>
+      </div>
+      <div class="telemetry-pills">
+        <div class="savings-anchor" id="savingsAnchor">
+          ✓ Comparing 6 Indian stores · <strong>Save up to ₹950</strong> with verified net pricing
+        </div>
+        <button type="button" class="pareto-pill-strip" id="btnParetoQuick" title="Click to open interactive Pareto Deal Map">
+          💎 <span id="paretoCountLabel">0 Pareto Optimal</span> · TOPSIS + EWMA Live
+        </button>
+      </div>
+    </div>
+    <div class="occasion-pills" id="occasionPills">
+      <button type="button" class="occ-chip" data-query="Festive wedding cotton kurta under 1200 easy return">
+        <strong>✨ Wedding &amp; Festive</strong>
+        <span>Pure cotton kurtas ≤ ₹1,200</span>
+      </button>
+      <button type="button" class="occ-chip" data-query="Best 5G mobile phone under 18000">
+        <strong>📱 5G Smartphones</strong>
+        <span>120Hz AMOLED under ₹18k</span>
+      </button>
+      <button type="button" class="occ-chip" data-query="ANC TWS earbuds under 3000">
+        <strong>🎧 ANC Earbuds</strong>
+        <span>46–49dB ANC under ₹3,000</span>
+      </button>
+      <button type="button" class="occ-chip" data-query="Student coding laptop 16GB RAM under 52000">
+        <strong>💻 Coding Laptops</strong>
+        <span>16GB RAM · 512GB SSD</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Split Workspace -->
+  <main class="workspace">
+    <!-- Left: Hinglish / English + Voice + Photo AI Assistant -->
+    <section class="chat-panel" aria-label="AI Shopping Assistant Chat">
+      <div class="chat-header">
+        <h2>AI Shopping Assistant</h2>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span class="status-dot">6 Stores Live</span>
+          <button type="button" class="reset-pill-btn" id="btnResetChat" title="Reset chat and filters">↺ Reset</button>
+          <button type="button" class="reset-pill-btn" id="btnCollapseChat" title="Collapse chat for 4-col Focus Grid">◀ Focus</button>
+        </div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages"></div>
+
+      <div class="quick-prompts" id="quickPrompts">
+        <button class="chip" data-query="₹1200 ke andar pastel green cotton kurta chahiye, size M, Haridwar 249401, easy return">Pastel Kurta ₹1200</button>
+        <button class="chip" data-query="White sneekrs under 2000 size 8 college wear">White Sneakers (Typo Test)</button>
+        <button class="chip" data-query="Urgent laptop bag 2 din mein chahiye under 1300">Urgent Bag 2d</button>
+      </div>
+
+      <form class="chat-input-wrap" id="chatForm">
+        <button type="button" class="icon-btn" id="btnPhotoSearch" title="Upload photo/screenshot to find similar items">📷</button>
+        <button type="button" class="icon-btn" id="btnVoiceInput" title="Speak in Hinglish or English">🎙️</button>
+        <input
+          type="text"
+          id="chatInput"
+          placeholder="Ask in Hinglish or English (press /)"
+          autocomplete="off"
+        />
+        <button type="submit" class="send-btn">Ask</button>
+      </form>
+    </section>
+
+    <!-- Right: Clean Toolbar + Quick Category Strip + Interactive Conversion Cards + Smart Bundle -->
+    <section class="results-panel" aria-label="Ranked Product Results">
+      <div class="category-pills-bar" id="categoryPillsBar" role="tablist" aria-label="Quick Category Filter">
+        <button type="button" class="cat-pill active" data-cat="all">All (34)</button>
+        <button type="button" class="cat-pill" data-cat="mobile">📱 5G Phones</button>
+        <button type="button" class="cat-pill" data-cat="earbuds">🎧 Earbuds</button>
+        <button type="button" class="cat-pill" data-cat="laptop">💻 Laptops</button>
+        <button type="button" class="cat-pill" data-cat="kurta">👘 Kurtas</button>
+        <button type="button" class="cat-pill" data-cat="sneakers">👟 Sneakers</button>
+        <button type="button" class="cat-pill" data-cat="jeans">👖 Jeans</button>
+        <button type="button" class="cat-pill" data-cat="tshirt">👕 T-Shirts</button>
+        <button type="button" class="cat-pill" data-cat="backpack">🎒 Backpacks</button>
+        <button type="button" class="cat-pill" data-cat="watch">⌚ Watches</button>
+      </div>
+
+      <div class="quick-filter-strip">
+        <div class="quick-budget-bar" id="quickBudgetBar" role="group" aria-label="Quick Budget Filter">
+          <span class="quick-budget-label">💰 Budget:</span>
+          <button type="button" class="budget-qchip active" data-budget="60000">Any</button>
+          <button type="button" class="budget-qchip" data-budget="1000">≤ ₹1,000</button>
+          <button type="button" class="budget-qchip" data-budget="2000">≤ ₹2,000</button>
+          <button type="button" class="budget-qchip" data-budget="5000">≤ ₹5,000</button>
+          <button type="button" class="budget-qchip" data-budget="20000">≤ ₹20,000</button>
+        </div>
+        <div class="quick-bank-bar" id="quickBankBar" role="group" aria-label="Card and UPI Offer Filter">
+          <span class="quick-budget-label">💳 Card/UPI:</span>
+          <button type="button" class="bank-qchip active" data-bank="none">All</button>
+          <button type="button" class="bank-qchip" data-bank="upi">UPI 5%</button>
+          <button type="button" class="bank-qchip" data-bank="hdfc">HDFC 10%</button>
+          <button type="button" class="bank-qchip" data-bank="axis">Axis 5%</button>
+          <button type="button" class="bank-qchip" data-bank="icici">ICICI 5%</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <input type="search" id="quickSearchInput" class="text-input quick-search-input" placeholder="🔍 Search brand, spec, color (⌘K)" aria-label="Filter results" />
+          <select id="filterCategory" class="select-input sr-only-select" aria-label="Category" tabindex="-1">
+            <option value="all">All 9 Categories</option>
+            <option value="mobile">📱 5G Mobiles &amp; Phones</option>
+            <option value="earbuds">🎧 ANC TWS Earbuds</option>
+            <option value="laptop">💻 Student &amp; Coding Laptops</option>
+            <option value="kurta">👘 Kurtas &amp; Ethnic</option>
+            <option value="sneakers">👟 Sneakers &amp; Shoes</option>
+            <option value="jeans">👖 Jeans &amp; Denim</option>
+            <option value="tshirt">👕 T-Shirts &amp; Active</option>
+            <option value="backpack">🎒 Backpacks</option>
+            <option value="watch">⌚ Watches</option>
+          </select>
+
+          <select id="filterSort" class="select-input" aria-label="Sort by">
+            <option value="match">Best TOPSIS Match</option>
+            <option value="deal_score">Best Buy-Now Score (EWMA)</option>
+            <option value="price_asc">Lowest Net Price</option>
+            <option value="delivery_asc">Fastest Delivery</option>
+            <option value="rating_desc">Highest Bayesian Rating</option>
+          </select>
+        </div>
+
+        <div class="toolbar-right">
+          <div class="view-switcher" role="group" aria-label="Layout view">
+            <button type="button" class="view-btn active" id="btnViewGrid" title="Card Grid View">▦</button>
+            <button type="button" class="view-btn" id="btnViewList" title="Compact Comparison List View">☰</button>
+          </div>
+          <button class="nav-btn" id="btnFocusGrid" type="button" title="Toggle 4-Column Full-Width Focus Grid">⛶ Focus Grid</button>
+          <button class="nav-btn" id="btnDealRadar" type="button" title="Show only verified 60-day lowest price drops">🔥 Verified Lows</button>
+          <button class="nav-btn" id="btnSavedOnly" type="button" title="Show only your saved wishlist items">♡ Saved <span class="badge-count" id="savedCount">0</span></button>
+          <button class="btn-navy" id="btnCompareTop3" type="button">Compare Top 3</button>
+          <button class="nav-btn" id="btnToggleFilters" type="button">⚙️ Filters &amp; Weights</button>
+        </div>
+      </div>
+
+      <div class="active-filters-bar" id="activeFiltersBar" style="display:none;"></div>
+
+      <!-- Collapsible Filters & Weights Drawer -->
+      <div class="filters-drawer" id="filtersDrawer">
+        <div class="drawer-row">
+          <div>
+            <div class="drawer-label">Marketplaces</div>
+            <div class="platform-toggles" id="platformToggles">
+              <button type="button" class="plat-chip active" data-platform="myntra">Myntra</button>
+              <button type="button" class="plat-chip active" data-platform="flipkart">Flipkart</button>
+              <button type="button" class="plat-chip active" data-platform="amazon">Amazon</button>
+              <button type="button" class="plat-chip active" data-platform="ajio">Ajio</button>
+              <button type="button" class="plat-chip active" data-platform="shopsy">Shopsy</button>
+              <button type="button" class="plat-chip active" data-platform="ondc">ONDC</button>
+            </div>
+          </div>
+          <div>
+            <div class="drawer-label">Delivery &amp; Return Safety</div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <select id="filterMaxDays" class="select-input" aria-label="Need by deadline">
+                <option value="0">Delivery: Anytime</option>
+                <option value="2">Need by: Within 2 Days</option>
+                <option value="4">Need by: Within 4 Days</option>
+              </select>
+              <label class="toggle-pill">
+                <input type="checkbox" id="filterEasyReturn" /> Safe Refund Only
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="drawer-row">
+          <div style="display:flex; align-items:center; gap:10px; font-size:0.78rem; color:var(--text-secondary); flex-wrap:wrap;">
+            <div>
+              <div class="drawer-label">Delivery Pincode / City</div>
+              <input type="text" id="filterLocation" class="text-input" value="Haridwar (249401)" style="width:154px;" />
+            </div>
+            <div>
+              <div class="drawer-label">Your Card / UPI Offer</div>
+              <select id="filterBankCard" class="select-input">
+                <option value="none">No Bank Filter</option>
+                <option value="upi">UPI Instant (5% off)</option>
+                <option value="hdfc">HDFC Card (10% off)</option>
+                <option value="axis">Flipkart Axis (5% off)</option>
+                <option value="icici">Amazon Pay ICICI (5% off)</option>
+              </select>
+            </div>
+          </div>
+          <div style="min-width:210px;">
+            <div class="drawer-label">Max Budget: <strong id="budgetLabel" style="color:var(--navy);">Any</strong></div>
+            <input type="range" id="filterBudget" min="500" max="60000" step="500" value="60000" style="width:100%; accent-color:var(--cta);" />
+          </div>
+        </div>
+
+        <div class="drawer-row" style="padding-top:10px; border-top:1px solid var(--border);">
+          <span style="font-size:0.76rem; font-weight:700; color:var(--text-secondary);">TOPSIS Preset:</span>
+          <div class="platform-toggles" id="priorityPresets">
+            <button type="button" class="plat-chip active" data-preset="balanced">⚖️ Balanced</button>
+            <button type="button" class="plat-chip" data-preset="budget">💰 Lowest Price</button>
+            <button type="button" class="plat-chip" data-preset="fast">⚡ Fastest Delivery</button>
+            <button type="button" class="plat-chip" data-preset="trust">🛡️ Top Rated &amp; Safe Return</button>
+          </div>
+        </div>
+
+        <div class="weight-grid" id="liveWeightSliders">
+          <label class="weight-item"><span>Style / TF-IDF: <strong id="wValPref">30%</strong></span><input type="range" id="wSliderPref" min="5" max="60" value="30" /></label>
+          <label class="weight-item"><span>Net Price: <strong id="wValPrice">20%</strong></span><input type="range" id="wSliderPrice" min="5" max="60" value="20" /></label>
+          <label class="weight-item"><span>Bayesian Quality: <strong id="wValQual">20%</strong></span><input type="range" id="wSliderQual" min="5" max="60" value="20" /></label>
+          <label class="weight-item"><span>Delivery ETA: <strong id="wValDel">15%</strong></span><input type="range" id="wSliderDel" min="5" max="60" value="15" /></label>
+          <label class="weight-item"><span>Seller Trust: <strong id="wValTrust">15%</strong></span><input type="range" id="wSliderTrust" min="5" max="60" value="15" /></label>
+        </div>
+      </div>
+
+      <div class="results-meta">
+        <span id="resultsSummary">Showing top ranked matches</span>
+        <div class="quick-store-bar" id="quickStoreBar" aria-label="Quick Store Filter">
+          <button type="button" class="store-qchip active" data-store="all">All 6 Stores</button>
+          <button type="button" class="store-qchip" data-store="myntra">Myntra</button>
+          <button type="button" class="store-qchip" data-store="flipkart">Flipkart</button>
+          <button type="button" class="store-qchip" data-store="amazon">Amazon</button>
+          <button type="button" class="store-qchip" data-store="ajio">Ajio</button>
+          <button type="button" class="store-qchip" data-store="shopsy">Shopsy</button>
+          <button type="button" class="store-qchip" data-store="ondc">ONDC</button>
+        </div>
+        <span class="mode-badge" id="rankingModeBadge">Balanced Match</span>
+      </div>
+
+      <div class="cards-grid" id="cardsGrid"></div>
+
+      <!-- Smart "Complete the Look" Outfit Bundle Cross-Sell -->
+      <div id="bundleSection" style="display:none;"></div>
+
+      <div id="sponsoredSection" style="display:none; margin-top:4px;">
+        <div style="font-size:0.74rem; color:var(--amber); margin-bottom:8px;">
+          <strong>Sponsored Partner Pick</strong> · Strictly separated from organic ranking
+        </div>
+        <div class="cards-grid" id="sponsoredGrid"></div>
+      </div>
+
+      <div class="trust-footer-strip">
+        <span>⚡ 7-Algorithm Intelligence Engine</span>
+        <span>🛡️ DPDP Act 2023 Local-Only</span>
+        <span>✓ Zero Dark Patterns</span>
+        <span>🌐 ONDC Beckn v1.2 Ready</span>
+      </div>
+    </section>
+  </main>
+
+  <button type="button" class="scroll-top-btn" id="btnScrollTop" title="Back to top" aria-label="Scroll to top">↑</button>
+
+  <!-- Isolated Phase 2 Workspace (Scale, Monetization, Festive War-Room & ONDC Sandbox) -->
+  <section class="phase2-workspace" id="phase2Workspace" aria-label="ShopSathi Phase 2 Scale Modules"></section>
+
+  <div class="compare-bar" id="compareBar">
+    <span style="font-size:0.8rem; font-weight:700;"><strong id="compareCount">0</strong>/3 selected</span>
+    <span id="compareMiniChips" class="compare-mini-chips"></span>
+    <button class="btn-primary" id="btnOpenCompare" style="flex:none; padding:6px 14px;">Compare Now</button>
+    <button class="btn-ghost" id="btnClearCompare" style="background:transparent; color:#cbd5e1; border-color:rgba(255,255,255,0.25); padding:5px 10px;">Clear</button>
+  </div>
+
+  <!-- Interactive Algorithm Lab Modal (Pareto Map + TOPSIS + 0/1 Knapsack) -->
+  <div class="modal-backdrop" id="algoLabModal">
+    <div class="modal" style="max-width:900px;">
+      <div class="modal-head">
+        <h3>🧠 ShopSathi Interactive Algorithm Lab</h3>
+        <button class="close-btn" data-close="algoLabModal">&times;</button>
+      </div>
+      <div class="lab-tabs" id="algoLabTabs">
+        <button type="button" class="lab-tab active" data-lab="pareto">💎 Pareto Deal Map &amp; TOPSIS</button>
+        <button type="button" class="lab-tab" data-lab="knapsack">🎒 0/1 Knapsack Bundle Optimizer</button>
+        <button type="button" class="lab-tab" data-lab="stack">⚙️ All 7 Algorithms (Math &amp; Live Specs)</button>
+      </div>
+      <div id="algoLabContent"></div>
+    </div>
+  </div>
+
+  <!-- Side-by-Side Comparison Modal -->
+  <div class="modal-backdrop" id="compareModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Side-by-Side Comparison &amp; Best-Pick Verdict</h3>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button type="button" class="nav-btn wa-accent" id="btnShareCompareWa">📤 Share for WhatsApp</button>
+          <button class="close-btn" data-close="compareModal">&times;</button>
+        </div>
+      </div>
+      <div id="compareContent"></div>
+    </div>
+  </div>
+
+  <!-- Unified Multi-Store Budget Cart Planner Modal -->
+  <div class="modal-backdrop" id="cartModal">
+    <div class="modal" style="max-width:650px;">
+      <div class="modal-head">
+        <h3>🛒 Unified Multi-Store Budget Cart</h3>
+        <button class="close-btn" data-close="cartModal">&times;</button>
+      </div>
+      <div id="cartContent"></div>
+    </div>
+  </div>
+
+  <!-- Guided 3-Tap AI Gift Finder Modal -->
+  <div class="modal-backdrop" id="giftModal">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal-head">
+        <h3>🎁 Guided AI Gift Finder</h3>
+        <button class="close-btn" data-close="giftModal">&times;</button>
+      </div>
+      <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:12px;">
+        3 quick taps mein recipient, occasion aur budget chunein — ShopSathi gift-worthy, easy-return options filter kar dega.
+      </p>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+        <div>
+          <label style="display:block; font-size:0.74rem; color:var(--text-secondary); margin-bottom:4px;">Who is it for?</label>
+          <select id="giftRecipient" class="select-input" style="width:100%;">
+            <option value="friend">College Friend</option>
+            <option value="sibling">Brother / Sister</option>
+            <option value="colleague">Office Colleague</option>
+            <option value="family">Parent / Family</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block; font-size:0.74rem; color:var(--text-secondary); margin-bottom:4px;">Budget</label>
+          <select id="giftBudget" class="select-input" style="width:100%;">
+            <option value="1000">Under ₹1,000</option>
+            <option value="1500" selected>Under ₹1,500</option>
+            <option value="3000">Under ₹3,000 (Watches / ANC Buds)</option>
+            <option value="18000">Under ₹18,000 (5G Phones)</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="display:block; font-size:0.74rem; color:var(--text-secondary); margin-bottom:4px;">Occasion</label>
+        <select id="giftOccasion" class="select-input" style="width:100%;">
+          <option value="birthday">Birthday / Casual Surprise</option>
+          <option value="festive">Wedding / Festival</option>
+          <option value="daily">Everyday Utility / College</option>
+        </select>
+      </div>
+      <button type="button" class="btn-primary" id="btnRunGiftFinder" style="width:100%;">Find Best Gift Picks ↗</button>
+    </div>
+  </div>
+
+  <!-- Dedicated 60-Day Price History, Coupons & Review Trust Modal -->
+  <div class="modal-backdrop" id="priceHistoryModal">
+    <div class="modal" style="max-width:650px;">
+      <div class="modal-head">
+        <h3>📈 Price History, Coupons &amp; Review Trust</h3>
+        <button class="close-btn" data-close="priceHistoryModal">&times;</button>
+      </div>
+      <div id="priceHistoryContent"></div>
+    </div>
+  </div>
+
+  <!-- Visual / Photo Style Search Modal -->
+  <div class="modal-backdrop" id="visualModal">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal-head">
+        <h3>📷 Visual Style Search (Photo / Screenshot)</h3>
+        <button class="close-btn" data-close="visualModal">&times;</button>
+      </div>
+      <p style="font-size:0.81rem; color:var(--text-muted); margin-bottom:12px;">
+        Instagram, Pinterest ya Meesho ka screenshot upload karein — ShopSathi dominant color aur category detect karke connected stores par best matches dhoondhega.
+      </p>
+      <label class="dropzone" for="photoFileInput" style="display:block;">
+        <div style="font-size:28px; margin-bottom:6px;">📸</div>
+        <div style="font-size:0.86rem; font-weight:600; color:var(--navy);">Click to upload product photo or screenshot</div>
+        <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">PNG, JPG, WebP — processed 100% locally in your browser</div>
+        <input type="file" id="photoFileInput" accept="image/*" style="display:none;" />
+      </label>
+      <div style="display:flex; gap:8px; align-items:center; margin-bottom:12px;">
+        <span style="font-size:0.79rem; color:var(--text-secondary);">Item Type:</span>
+        <select id="visualCatHint" class="select-input" style="flex:1;">
+          <option value="mobile">5G Smartphone / Mobile</option>
+          <option value="earbuds">TWS Earbuds / Audio</option>
+          <option value="laptop">Student / Coding Laptop</option>
+          <option value="kurta">Kurta / Ethnic Wear</option>
+          <option value="sneakers">Sneakers / Shoes</option>
+          <option value="jeans">Jeans / Denim</option>
+          <option value="tshirt">T-Shirt / Polo</option>
+          <option value="backpack">Backpack / Bag</option>
+          <option value="watch">Watch / Smartwatch</option>
+        </select>
+      </div>
+      <div id="visualPreviewResult"></div>
+    </div>
+  </div>
+
+  <!-- Unified Wishlist merged into Multi-Store Budget Cart above -->
+
+  <!-- WhatsApp Companion Bot Modal -->
+  <div class="modal-backdrop" id="waModal">
+    <div class="modal" style="max-width:620px;">
+      <div class="modal-head">
+        <h3>WhatsApp Companion Bot → PWA Handoff</h3>
+        <button class="close-btn" data-close="waModal">&times;</button>
+      </div>
+      <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:12px;">
+        Zero-download WhatsApp entry point: Hinglish query bhejein ya product link forward karein — top 3 picks yahin milenge, aur full comparison ₹0 cost mein Web App par khulega.
+      </p>
+      <div class="wa-shell">
+        <div class="wa-header">
+          <div class="wa-title">
+            <div class="wa-avatar">S</div>
+            <div>
+              <div>ShopSathi Bot</div>
+              <div style="font-size:0.68rem; opacity:0.85;">Hybrid WhatsApp Cloud API · Online</div>
+            </div>
+          </div>
+          <span class="wa-econ-pill" id="waEconPill">Replies: 0 · Cost: ₹0 (Free 1,000/mo tier)</span>
+        </div>
+        <div class="wa-body" id="waMessages"></div>
+        <div class="wa-quick" id="waQuickChips">
+          <button type="button" class="chip" data-wa="₹1200 ke andar pastel green kurta size M Haridwar">Kurta ₹1200</button>
+          <button type="button" class="chip" data-wa="Meesho pastel green cotton kurta cheaper alternative">Forwarded Link</button>
+          <button type="button" class="chip" data-wa="White sneakers under 2000 size 8">White Sneakers</button>
+        </div>
+        <form class="wa-input-row" id="waForm">
+          <input type="text" id="waInput" placeholder="Message ShopSathi Bot..." autocomplete="off" />
+          <button type="submit" class="wa-send">Send</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Smart Size Guide Modal -->
+  <div class="modal-backdrop" id="sizeModal">
+    <div class="modal" style="max-width:580px;">
+      <div class="modal-head">
+        <h3>Cross-Brand Smart Size Matcher (India)</h3>
+        <button class="close-btn" data-close="sizeModal">&times;</button>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+        <select id="sizeTypeSelect" class="select-input">
+          <option value="apparel">Kurtas &amp; T-Shirts (Chest Inches)</option>
+          <option value="shoes">Sneakers &amp; Shoes (Foot Length cm)</option>
+        </select>
+        <select id="sizeMeasureSelect" class="select-input"></select>
+      </div>
+      <div id="sizeMatchResult"></div>
+    </div>
+  </div>
+
+  <!-- Share Link to Compare Modal -->
+  <div class="modal-backdrop" id="shareLinkModal">
+    <div class="modal" style="max-width:600px;">
+      <div class="modal-head">
+        <h3>Share Link to Compare</h3>
+        <button class="close-btn" data-close="shareLinkModal">&times;</button>
+      </div>
+      <p style="font-size:0.81rem; color:var(--text-muted); margin-bottom:12px;">
+        Meesho, Myntra ya kisi bhi store ka product link ya naam paste karein — sasta ya faster alternative turant check karein.
+      </p>
+      <div style="display:flex; gap:8px; margin-bottom:14px;">
+        <input
+          type="text"
+          id="shareLinkInput"
+          class="text-input"
+          style="flex:1; padding:10px;"
+          placeholder="e.g. Meesho pastel green cotton kurta or Puma Smashic white sneakers"
+        />
+        <button class="btn-primary" id="btnRunShareCompare" style="flex:none; padding:0 16px;">Compare</button>
+      </div>
+      <div id="shareLinkResults"></div>
+    </div>
+  </div>
+
+  <!-- Price Drop Alerts Modal -->
+  <div class="modal-backdrop" id="alertsModal">
+    <div class="modal" style="max-width:600px;">
+      <div class="modal-head">
+        <h3>Price Drop Alerts</h3>
+        <button class="close-btn" data-close="alertsModal">&times;</button>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; padding:10px 12px; border-radius:12px; border:1px solid var(--border); background:var(--panel-2);">
+        <input
+          type="tel"
+          id="alertWaPhoneInput"
+          class="text-input"
+          style="flex:1; min-width:190px; padding:8px 10px;"
+          placeholder="+91 98XXXXXXXX (optional WhatsApp alerts)"
+        />
+        <button type="button" class="btn-ghost" id="btnSaveAlertWaPhone" style="flex:none; padding:8px 12px;">Save WA</button>
+        <span id="alertsSyncStatus" style="font-size:0.74rem; font-weight:700; color:var(--text-muted); padding:4px 8px; border-radius:999px; border:1px solid var(--border);">Local Vault</span>
+      </div>
+      <div id="alertsList"></div>
+    </div>
+  </div>
+
+  <!-- Transparent Preference Memory & DPDP Privacy Modal -->
+  <div class="modal-backdrop" id="privacyModal">
+    <div class="modal" style="max-width:600px;">
+      <div class="modal-head">
+        <h3>Transparent Memory, Disclosures &amp; DPDP Privacy</h3>
+        <button class="close-btn" data-close="privacyModal">&times;</button>
+      </div>
+      <div style="font-size:0.83rem; color:var(--text-secondary); display:flex; flex-direction:column; gap:12px;">
+        <div class="info-box">
+          <strong>What ShopSathi Remembers About You (Editable)</strong>
+          <div id="memorySummaryBox" style="margin-top:6px; font-size:0.8rem;"></div>
+        </div>
+        <div class="info-box">
+          <strong>Affiliate &amp; Zero Dark Patterns Commitment (CCPA 2023)</strong>
+          <p style="margin-top:4px;">Partner links carry zero extra cost. Sponsored picks are strictly separated from organic ranking, and no fake countdowns or hidden shipping fees are ever shown.</p>
+        </div>
+        <div class="info-box">
+          <strong>DPDP Act 2023 — One-Tap Erasure</strong>
+          <p style="margin-top:4px;">No payment or sensitive identity data is stored. Erase all local preferences, shortlist, cart, alerts, and chat history anytime.</p>
+          <button class="btn-ghost" id="btnEraseData" style="margin-top:10px; border-color:#fecdd3; color:#e11d48;">
+            Delete All My Data &amp; Chat History
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Luxury Product Quick-View Showcase Modal -->
+  <div class="modal-backdrop" id="quickViewModal">
+    <div class="modal" style="max-width:760px;">
+      <div class="modal-head">
+        <h3>✨ Product Quick-View &amp; TOPSIS X-Ray</h3>
+        <button class="close-btn" data-close="quickViewModal">&times;</button>
+      </div>
+      <div id="quickViewContent"></div>
+    </div>
+  </div>
+
+  <!-- Apple/Linear Style Spotlight Command Palette (⌘K) -->
+  <div class="modal-backdrop" id="cmdPaletteModal">
+    <div class="modal cmd-modal">
+      <div class="cmd-input-row">
+        <span style="font-size:1.05rem; color:var(--indigo);">⌘</span>
+        <input type="text" id="cmdPaletteInput" placeholder="Search products, categories, AI queries, or commands..." autocomplete="off" />
+        <button type="button" class="close-btn" data-close="cmdPaletteModal" style="font-size:1.25rem;">&times;</button>
+      </div>
+      <div class="cmd-list" id="cmdPaletteList"></div>
+      <div class="cmd-foot">
+        <span><kbd>↑↓</kbd> Navigate</span>
+        <span><kbd>↵</kbd> Run</span>
+        <span><kbd>Esc</kbd> Close</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Sticky Bottom Action Dock -->
+  <nav class="mobile-bottom-dock" id="mobileBottomDock" aria-label="Quick Mobile Navigation">
+    <button type="button" class="dock-btn" data-dock="chat"><span>💬</span><span>Chat</span></button>
+    <button type="button" class="dock-btn" data-dock="saved"><span>♡</span><span>Saved <strong id="dockSavedBadge">0</strong></span></button>
+    <button type="button" class="dock-btn" data-dock="cart"><span>🛒</span><span>Cart <strong id="dockCartBadge">0</strong></span></button>
+    <button type="button" class="dock-btn" data-dock="filters"><span>⚙️</span><span>Filters</span></button>
+    <button type="button" class="dock-btn" data-dock="cmd"><span>⌘</span><span>Search</span></button>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button type="button" class="toast-undo-btn" id="toastUndoBtn" style="display:none;">Undo</button>
+  </div>
+
+  <script src="catalog.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+  <script src="phase2/phase2_plus.js"></script>
+  <script src="phase2/phase2_pro.js"></script>
+  <script src="phase2/phase2.js"></script>
+</body>
+</html>

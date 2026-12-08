@@ -1,0 +1,29 @@
+{
+  "id": "./",
+  "name": "ShopSathi \u2014 Cross-Platform AI Shopping Assistant",
+  "short_name": "ShopSathi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#4f46e5",
+  "categories": [
+    "shopping",
+    "lifestyle"
+  ],
+  "description": "Compare and discover products across Myntra, Flipkart, Amazon, Ajio, Shopsy, and ONDC in one chat.",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

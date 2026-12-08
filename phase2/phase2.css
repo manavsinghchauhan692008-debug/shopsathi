@@ -1,0 +1,296 @@
+/* ShopSathi Phase 2 — Isolated Stylesheet (public/phase2/phase2.css)
+ * Strictly separated from Phase 1 styles.css to prevent regressions or UI clutter.
+ * Reuses Phase 1 60-30-10 CSS variables (--bg, --navy, --cta, --trust, --border).
+ */
+
+/* Topbar Phase Switcher Pill */
+.phase-switcher {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.phase-tab-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.73rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+}
+
+.phase-tab-btn:hover { color: var(--navy); }
+
+.phase-tab-btn.active {
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
+}
+
+.phase-tab-btn.active.p2-active {
+  background: var(--cta);
+  color: #ffffff;
+}
+
+.p2-badge {
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--cta-soft);
+  color: var(--cta);
+  border: 1px solid rgba(234, 88, 12, 0.28);
+}
+
+.phase-tab-btn.active .p2-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  border-color: transparent;
+}
+
+/* Phase 2 Main Workspace Container (Hidden when Phase 1 is active) */
+.phase2-workspace {
+  display: none;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 18px 24px 64px;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.phase2-workspace.active {
+  display: flex;
+}
+
+@media (max-width: 1024px) {
+  .phase2-workspace { padding: 14px; }
+}
+
+/* Phase 2 Banner Header */
+.p2-hero {
+  background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 58%, #312e81 100%);
+  color: #ffffff;
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-bottom: 4px solid var(--cta);
+  box-shadow: var(--shadow);
+}
+
+.p2-hero h1 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 4px;
+  color: #ffffff;
+}
+
+.p2-hero p {
+  font-size: 0.82rem;
+  color: #cbd5e1;
+  max-width: 680px;
+}
+
+/* Sub-module Navigation Tabs inside Phase 2 */
+.p2-subnav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 7px;
+  background: var(--surface);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border);
+  padding: 9px;
+  border-radius: 15px;
+  box-shadow: var(--shadow-sm);
+}
+
+.p2-subtab {
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+  font-size: 0.77rem;
+  font-weight: 600;
+  padding: 8px 10px;
+  border-radius: 10px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.p2-subtab:hover { border-color: var(--indigo); background: var(--indigo-soft); color: var(--indigo); transform: translateY(-1px); }
+.p2-subtab.active {
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
+}
+
+/* Phase 2 Panel Grid */
+.p2-panel { display: none; flex-direction: column; gap: 16px; animation: fadeIn 0.22s ease-out; }
+.p2-panel.active { display: flex; }
+.p2-panel.active .p2-kpi, .p2-panel.active .p2-card { animation: fadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+.p2-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 18px;
+}
+
+.p2-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.p2-card {
+  background: var(--surface);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--indigo);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+[data-theme="dark"] .p2-card { box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.p2-card:hover { box-shadow: var(--shadow); }
+
+.p2-card h3 {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--navy);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.p2-kpi {
+  background: var(--surface);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--indigo);
+  border-radius: 15px;
+  padding: 15px 17px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.p2-kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.p2-kpi:nth-child(2) { border-top-color: var(--trust); }
+.p2-kpi:nth-child(3) { border-top-color: var(--rose); }
+.p2-kpi:nth-child(4) { border-top-color: var(--cta); }
+
+.p2-kpi-label {
+  font-size: 0.71rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.p2-kpi-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--navy);
+  margin-top: 4px;
+}
+
+.p2-kpi-sub {
+  font-size: 0.74rem;
+  color: var(--trust);
+  margin-top: 2px;
+  font-weight: 500;
+}
+
+.p2-form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.p2-form-row label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.p2-code-box {
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  padding: 14px;
+  border-radius: 10px;
+  overflow-x: auto;
+  max-height: 290px;
+  overflow-y: auto;
+}
+
+.p2-pill-green {
+  background: var(--trust-soft);
+  color: var(--trust);
+  border: 1px solid rgba(5, 150, 105, 0.35);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.p2-pill-amber {
+  background: var(--amber-soft);
+  color: var(--amber);
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.p2-pill-rose {
+  background: var(--rose-soft);
+  color: var(--rose);
+  border: 1px solid rgba(225, 29, 72, 0.35);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+@media (max-width: 720px) {
+  .p2-grid-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .p2-card [style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+}
