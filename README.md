@@ -1,5 +1,6 @@
 # ShopSathi (v2.6) — Hinglish Cross-Platform AI Shopping Assistant (Public Demo)
 
+> **Author & Solo Developer:** Manav Singh Chauhan *(100% independently designed, coded, tested, and documented solo)*  
 > **Live Interactive PWA:** [manavsinghchauhan692008-debug.github.io/shopsathi](https://manavsinghchauhan692008-debug.github.io/shopsathi/)  
 > **Portfolio:** [manavsinghchauhan692008-debug.github.io](https://manavsinghchauhan692008-debug.github.io/)  
 > **Tagline:** *Ek Chat, Saare Stores, Asli Daam.*
