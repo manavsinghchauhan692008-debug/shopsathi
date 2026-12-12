@@ -521,11 +521,18 @@
     `;
   }
 
+  // Plain words for how today's price compares with its 60-day average
+  function priceVsUsual(insight) {
+    if (insight.zScore <= -0.3) return "below usual";
+    if (insight.zScore >= 0.3) return "above usual";
+    return "about usual";
+  }
+
   function renderDetailedPriceChart(product) {
     const hist = product.priceHistory60d || [product.basePrice];
     const insight = product.priceInsight || Engine.getPriceInsight(product);
     const vals = [...hist, insight.predicted7d];
-    const labels = ["60d", "48d", "36d", "24d", "12d", "Today", "+7d EWMA"];
+    const labels = ["60d", "48d", "36d", "24d", "12d", "Today", "+7d est."];
     const w = 560, h = 185, padL = 50, padR = 32, padT = 28, padB = 30;
     const min = Math.min(...vals);
     const max = Math.max(...vals);
@@ -554,7 +561,7 @@
           </linearGradient>
         </defs>
         <line x1="${padL}" y1="${avgY.toFixed(1)}" x2="${w - padR}" y2="${avgY.toFixed(1)}" stroke="#94a3b8" stroke-dasharray="4 4" stroke-width="1" />
-        <text x="${w - padR}" y="${Math.max(13, avgY - 5).toFixed(1)}" text-anchor="end" fill="var(--text-muted)" font-size="9.5">60d Avg ₹${formatInr(avg)} (σ=₹${formatInr(insight.stdDev)})</text>
+        <text x="${w - padR}" y="${Math.max(13, avgY - 5).toFixed(1)}" text-anchor="end" fill="var(--text-muted)" font-size="9.5">60d Avg ₹${formatInr(avg)}</text>
         <polygon points="${area}" fill="url(#priceFill)" />
         <polyline fill="none" stroke="var(--cta)" stroke-width="2.5" points="${poly}" />
         <line x1="${lastHist.x.toFixed(1)}" y1="${lastHist.y.toFixed(1)}" x2="${forecastPt.x.toFixed(1)}" y2="${forecastPt.y.toFixed(1)}" stroke="var(--indigo)" stroke-width="2.2" stroke-dasharray="5 4" />
@@ -622,7 +629,7 @@
         <svg width="270" height="225" viewBox="0 0 270 225">${rings}${spokes}${polygons}</svg>
         <div style="display:flex; flex-direction:column; gap:8px; max-width:300px;">
           <div style="font-size:0.78rem; font-weight:800; color:var(--navy);">🎯 5-Axis TOPSIS Profile Radar</div>
-          <p style="font-size:0.74rem; color:var(--text-muted);">Visualizes normalized performance across Style/TF-IDF, Net Price, Bayesian Quality, Delivery Speed, and Return Trust.</p>
+          <p style="font-size:0.74rem; color:var(--text-muted);">Shows how each product scores on style match, net price, trusted rating, delivery speed and return trust.</p>
           <div style="display:flex; flex-direction:column; gap:5px;">${legend}</div>
         </div>
       </div>
@@ -671,7 +678,7 @@
       return `
         <g class="js-scatter-dot" data-id="${p.id}" style="cursor:pointer;">
           <circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" fill-opacity="0.9" stroke="#fff" stroke-width="${isSelected ? 2.5 : 1.5}">
-            <title>${escapeHtml(p.brand)} (${p.platform}) — ₹${formatInr(getNetPrice(p))} | TOPSIS ${p.matchScore}% ${p.isParetoOptimal ? "💎 Pareto Optimal" : ""}</title>
+            <title>${escapeHtml(p.brand)} (${p.platform}) — ₹${formatInr(getNetPrice(p))} | TOPSIS ${p.matchScore}% ${p.isParetoOptimal ? "💎 Best Value" : ""}</title>
           </circle>
           ${p.isParetoOptimal || isSelected ? `<text x="${cx}" y="${(parseFloat(cy) - 10).toFixed(1)}" text-anchor="middle" fill="var(--navy)" font-size="9" font-weight="700">${escapeHtml(p.brand)}</text>` : ""}
         </g>
@@ -699,7 +706,7 @@
         <div>
           <strong>${picked.icon} ${escapeHtml(picked.title)}</strong>
           <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">
-            ${picked.platform} · <strong style="color:var(--trust);">₹${formatInr(getNetPrice(picked))}</strong> · TOPSIS ${picked.matchScore}% · ${picked.deliveryDays}d ETA ${picked.isParetoOptimal ? "· 💎 Pareto Best" : ""}
+            ${picked.platform} · <strong style="color:var(--trust);">₹${formatInr(getNetPrice(picked))}</strong> · TOPSIS ${picked.matchScore}% · ${picked.deliveryDays}d ETA ${picked.isParetoOptimal ? "· 💎 Best Value" : ""}
           </div>
         </div>
         <div style="display:flex; gap:6px; flex-shrink:0;">
@@ -722,19 +729,19 @@
         <div class="lab-grid-2">
           <div class="scatter-box">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <strong style="font-size:0.84rem; color:var(--navy);">💎 Pareto Skyline Frontier (Click any dot)</strong>
-              <span style="font-size:0.72rem; color:var(--trust); font-weight:700;">${paretoItems.length} Non-Dominated Deals</span>
+              <strong style="font-size:0.84rem; color:var(--navy);">💎 Best Value Map (Click any dot)</strong>
+              <span style="font-size:0.72rem; color:var(--trust); font-weight:700;">${paretoItems.length} Best Value Deals</span>
             </div>
             ${renderParetoScatterSvg(items)}
             <div id="labScatterPreview">${renderScatterSelectionPreview(items)}</div>
           </div>
           <div class="info-box" style="display:flex; flex-direction:column; gap:10px;">
-            <strong style="font-size:0.84rem; color:var(--navy);">🎛️ Live TOPSIS Weight Sensitivity</strong>
-            <p style="font-size:0.75rem; color:var(--text-muted);">Drag any slider to recompute Euclidean distance to Ideal Solution (A⁺) &amp; re-rank all cards live:</p>
+            <strong style="font-size:0.84rem; color:var(--navy);">🎛️ What matters more to you?</strong>
+            <p style="font-size:0.75rem; color:var(--text-muted);">Drag any slider and TOPSIS re-ranks all the cards live:</p>
             ${[
-              ["preference", "Style / TF-IDF", w.preference],
+              ["preference", "Style Match", w.preference],
               ["price", "Net Price", w.price],
-              ["quality", "Bayesian Quality", w.quality],
+              ["quality", "Trusted Rating", w.quality],
               ["delivery", "Delivery Speed", w.delivery],
               ["trust", "Seller & Return Trust", w.trust]
             ].map(([k, lbl, val]) => `
@@ -758,11 +765,11 @@
       box.innerHTML = `
         <div class="info-box" style="margin-bottom:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-            <strong style="font-size:0.9rem; color:var(--navy);">🎒 0/1 Multiple-Choice Knapsack DP Optimizer</strong>
+            <strong style="font-size:0.9rem; color:var(--navy);">🎒 Budget Cart Builder</strong>
             <span style="font-family:var(--font-mono); font-size:0.88rem; font-weight:800; color:var(--cta);">Budget: ₹${formatInr(knapsackBudget)}</span>
           </div>
           <p style="font-size:0.77rem; color:var(--text-muted); margin-bottom:10px;">
-            Picks the highest-utility multi-store bundle across distinct categories strictly within your budget. Try a preset kit or drag up to ₹65,000:
+            Picks the best-value set of products within your budget, at most one per category. Try a preset kit or drag up to ₹65,000:
           </p>
           <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
             <button type="button" class="chip js-knap-preset" data-budget="2500" data-cats="kurta,tshirt,backpack,watch">₹2,500 Hostel Kit</button>
@@ -773,7 +780,7 @@
           </div>
           <input type="range" id="labKnapsackSlider" min="1000" max="65000" step="250" value="${knapsackBudget}" style="width:100%; accent-color:var(--cta);" />
           <div class="stat-row" style="margin-top:12px; margin-bottom:0;">
-            <div class="stat-pill"><span>Optimal Items</span><strong>${opt.items.length}</strong></div>
+            <div class="stat-pill"><span>Items Picked</span><strong>${opt.items.length}</strong></div>
             <div class="stat-pill"><span>Bundle Net Cost</span><strong>₹${formatInr(opt.totalCost)}</strong></div>
             <div class="stat-pill"><span>Total Savings vs MRP</span><strong style="color:var(--trust);">₹${formatInr(opt.totalSavings)}</strong></div>
             <div class="stat-pill"><span>Budget Left</span><strong>₹${formatInr(opt.remaining)}</strong></div>
@@ -784,7 +791,7 @@
             <div>
               <strong>${p.icon} ${escapeHtml(p.title)}</strong>
               <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">
-                ${p.platform} · <strong style="color:var(--trust);">₹${formatInr(getNetPrice(p))}</strong> (MRP ₹${formatInr(p.mrp)}) · TOPSIS ${p.matchScore}% ${p.isParetoOptimal ? "· 💎 Pareto" : ""}
+                ${p.platform} · <strong style="color:var(--trust);">₹${formatInr(getNetPrice(p))}</strong> (MRP ₹${formatInr(p.mrp)}) · TOPSIS ${p.matchScore}% ${p.isParetoOptimal ? "· 💎 Best Value" : ""}
               </div>
             </div>
             <span class="platform-pill">${p.category}</span>
@@ -792,7 +799,7 @@
         `).join("") : `<p style="font-size:0.82rem; color:var(--text-muted);">Increase budget slider or switch kit preset to fit items.</p>`}
         <div style="display:flex; justify-content:flex-end; margin-top:12px;">
           <button type="button" class="btn-primary" id="btnApplyKnapsackCart" style="flex:none; padding:10px 18px;" ${opt.items.length ? "" : "disabled"}>
-            ⚡ Load Optimal Bundle into Budget Cart (${opt.items.length} items)
+            ⚡ Add to Budget Cart (${opt.items.length} items)
           </button>
         </div>
       `;
@@ -800,39 +807,33 @@
       box.innerHTML = `
         <div class="algo-card-grid">
           <div class="algo-card">
-            <strong>1. Damerau-Levenshtein Fuzzy NLP</strong>
-            Corrects Hinglish &amp; English shopping typos (e.g. "sneekrs" → sneakers) and extracts ₹1,200 / 50k budgets, sizes, colors, urgency, and pincode tiers.
-            <div class="algo-formula">d(s,t) ≤ 2 · Slot Extraction</div>
+            <strong>1. Typo-friendly search</strong>
+            Understands spelling mistakes in Hinglish and English (e.g. "sneekrs" → sneakers) and picks out budget, size, colour and pincode.
           </div>
           <div class="algo-card">
-            <strong>2. TF-IDF Cosine Similarity</strong>
-            Scores semantic overlap between query tokens and normalized multi-store product attributes (title, brand, fabric, tags, reviews).
-            <div class="algo-formula">cos(θ) = (q · d) / (‖q‖ ‖d‖)</div>
+            <strong>2. Style match</strong>
+            Compares your words with each product's title, brand, fabric, tags and reviews.
           </div>
           <div class="algo-card">
-            <strong>3. TOPSIS MCDM Ranking</strong>
-            Computes vector-normalized Euclidean distance to Positive Ideal (A⁺) &amp; Negative Ideal (A⁻) across 5 weighted criteria including post-card net price.
-            <div class="algo-formula">Cᵢ = Dᵢ⁻ / (Dᵢ⁺ + Dᵢ⁻)</div>
+            <strong>3. TOPSIS ranking</strong>
+            Compares every product with the best and the worst possible option on 5 points: style, net price, rating, delivery and return trust.
+            <div class="algo-formula">Closer to the best = higher score</div>
           </div>
           <div class="algo-card">
-            <strong>4. Bayesian + Wilson Rating</strong>
-            Smooths low-review bias so a 5★ item with 4 reviews cannot outrank a 4.5★ item with 5,000 verified buyers.
-            <div class="algo-formula">R_b = (v·R + C·m) / (v + C)</div>
+            <strong>4. Trusted rating</strong>
+            Looks at stars and the number of reviews together, so a 5★ item with 4 reviews cannot beat a 4.5★ item with 5,000 reviews.
           </div>
           <div class="algo-card">
-            <strong>5. Z-Score + EWMA 7d Forecast</strong>
-            Detects real price drops vs fake inflated MRP using 60-day standard deviation and predicts 7-day price trend + Buy-Now Gauge.
-            <div class="algo-formula">Sₜ = α·Pₜ + (1-α)·Sₜ₋₁</div>
+            <strong>5. Price check</strong>
+            Compares today's price with the 60-day sample history to spot inflated MRPs, and estimates the price for the next 7 days.
           </div>
           <div class="algo-card">
-            <strong>6. Pareto Skyline Frontier</strong>
-            Flags mathematically non-dominated deals where no rival product is simultaneously cheaper, higher-rated, and faster.
-            <div class="algo-formula">∄ b : b ≻ a (Price, Rating, ETA)</div>
+            <strong>6. Best value</strong>
+            Marks a product when no other product is cheaper, better rated and faster at the same time.
           </div>
           <div class="algo-card">
-            <strong>7. 0/1 Multiple-Choice Knapsack DP</strong>
-            Maximizes multi-store shopping bundle utility &amp; savings across distinct categories strictly within your rupee budget.
-            <div class="algo-formula">dp[c] = max(dp[c], dp[c-wᵢ] + vᵢ)</div>
+            <strong>7. Budget cart builder</strong>
+            Picks at most one product per category and tries to get the most value within your budget.
           </div>
         </div>
       `;
@@ -850,14 +851,14 @@
 
     document.getElementById("priceHistoryContent").innerHTML = `
       <div style="margin-bottom:12px;">
-        <div style="font-size:0.75rem; color:var(--text-muted);">${p.platform} · ${p.sellerBadge} · Bayesian ★ ${p.bayesianRating || p.rating} (Wilson ${p.wilsonConfidence || 85}%)</div>
+        <div style="font-size:0.75rem; color:var(--text-muted);">${p.platform} · ${p.sellerBadge} · Trusted rating ★ ${p.bayesianRating || p.rating} (review confidence ${p.wilsonConfidence || 85}%)</div>
         <div style="font-size:0.96rem; font-weight:700; margin-top:2px; color:var(--navy);">${escapeHtml(p.title)}</div>
       </div>
 
       <div class="stat-row">
         <div class="stat-pill"><span>Your Net Price</span><strong>₹${formatInr(netPrice)}</strong></div>
         <div class="stat-pill"><span>60-Day Lowest</span><strong style="color:var(--trust);">₹${formatInr(insight.minPrice)}</strong></div>
-        <div class="stat-pill"><span>7d EWMA Forecast</span><strong style="color:var(--indigo);">₹${formatInr(insight.predicted7d)}</strong></div>
+        <div class="stat-pill"><span>7-Day Estimate</span><strong style="color:var(--indigo);">₹${formatInr(insight.predicted7d)}</strong></div>
         <div class="stat-pill"><span>Buy-Now Gauge</span><strong style="color:${insight.buyConfidence >= 70 ? "var(--trust)" : "var(--amber)"};">${insight.buyConfidence}%</strong></div>
       </div>
 
@@ -874,7 +875,7 @@
       </div>
 
       <div class="info-box" style="margin-bottom:12px; font-size:0.8rem; line-height:1.6;">
-        <strong>Buy vs. Wait Advisor (Z-Score ${insight.zScore >= 0 ? "+" : ""}${insight.zScore}):</strong> <span style="color:${insight.tone === "good" ? "var(--trust)" : "var(--amber)"}; font-weight:700;">${insight.verdict}</span><br/>
+        <strong>Buy vs. Wait (price is ${priceVsUsual(insight)}):</strong> <span style="color:${insight.tone === "good" ? "var(--trust)" : "var(--amber)"}; font-weight:700;">${insight.verdict}</span><br/>
         <strong>🔍 MRP Reality Check:</strong> Advertised ${Math.round(((p.mrp - netPrice) / p.mrp) * 100)}% off MRP · <strong>Real Discount vs 60d Avg: ${Math.max(0, Math.round(((insight.avgPrice - netPrice) / insight.avgPrice) * 100))}%</strong> ${insight.isInflatedMrp ? "(⚠️ Inflated MRP detected — judge by 60d avg)" : "(✓ Genuine pricing)"}<br/>
         <strong>🎁 Loyalty Rewards Value:</strong> ${p.platform === "Flipkart" ? `~${Math.min(50, Math.round(netPrice * 0.02))} SuperCoins` : p.platform === "Amazon" ? `~₹${Math.round(netPrice * 0.05)} Amazon Pay Back` : p.platform === "Myntra" ? `~${Math.round(netPrice * 0.04)} SuperCoins / Insider Pts` : `~₹${Math.round(netPrice * 0.03)} Store Reward Points`}<br/>
         ${netPrice >= 1200 ? `<strong>💳 Easy EMI Estimate:</strong> ~₹${formatInr(Math.round(netPrice / 3))}/mo (3m) or ~₹${formatInr(Math.round(netPrice / 6))}/mo (6m)<br/>` : ""}
@@ -1058,13 +1059,13 @@
             <span class="platform-pill ${platClass}">${p.platform}</span>
             <span class="meta-badge">${escapeHtml(p.sellerBadge)}</span>
             ${p.isSponsored ? `<span class="sponsored-tag">Sponsored</span>` : `<span class="rank-num top-pick">TOPSIS ${p.matchScore}%</span>`}
-            ${p.isParetoOptimal ? `<span class="pareto-tag">💎 Pareto Best</span>` : ""}
+            ${p.isParetoOptimal ? `<span class="pareto-tag">💎 Best Value</span>` : ""}
           </div>
 
           <div>
             <h4 style="font-size:1.08rem; font-weight:800; color:var(--navy); line-height:1.35;">${escapeHtml(p.title)}</h4>
             <div style="font-size:0.78rem; color:var(--text-secondary); margin-top:3px;">
-              By <strong>${escapeHtml(p.brand)}</strong> · Bayesian ★ ${p.bayesianRating || p.rating} · Wilson Trust ${p.wilsonConfidence || 85}%
+              By <strong>${escapeHtml(p.brand)}</strong> · Trusted rating ★ ${p.bayesianRating || p.rating} · Review confidence ${p.wilsonConfidence || 85}%
             </div>
           </div>
 
@@ -1283,7 +1284,7 @@
     popBadge(cartCount);
     renderResults();
     renderCartModal();
-    showToast(`🎒 Knapsack DP packed ${opt.items.length} optimal items (₹${formatInr(opt.totalCost)}, saving ₹${formatInr(opt.totalSavings)})!`);
+    showToast(`🎒 Budget cart ready: ${opt.items.length} items (₹${formatInr(opt.totalCost)}, saving ₹${formatInr(opt.totalSavings)})!`);
   }
 
   function renderQuickRecentChips() {
@@ -1438,10 +1439,10 @@
         : p.returnType !== "Easy Free Return"
           ? `${p.returnType} only`
           : vsAvgDelta >= 80
-            ? `₹${formatInr(vsAvgDelta)} below 60d avg · 7d EWMA: ₹${formatInr(insight.predicted7d)}`
+            ? `₹${formatInr(vsAvgDelta)} below 60d avg · 7d estimate: ₹${formatInr(insight.predicted7d)}`
             : insight.tone === "wait"
-              ? `60d low was ₹${formatInr(insight.minPrice)} (7d EWMA: ₹${formatInr(insight.predicted7d)})`
-              : `7d EWMA forecast: ₹${formatInr(insight.predicted7d)} · Zero hidden fees`;
+              ? `60d low was ₹${formatInr(insight.minPrice)} (7d estimate: ₹${formatInr(insight.predicted7d)})`
+              : `7d estimate: ₹${formatInr(insight.predicted7d)} · Zero hidden fees`;
 
     const platClass = `plat-${(p.platform || "").toLowerCase()}`;
     const catClass = `cat-${(p.category || "kurta").toLowerCase()}`;
@@ -1461,7 +1462,7 @@
               <span class="cat-micro-label">${escapeHtml(p.subCategory || p.category)}</span>
               <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                 ${isSponsoredCard ? `<span class="sponsored-tag">Sponsored</span>` : `<span class="rank-num ${rankIdx === 0 ? "top-pick" : ""}">${rankIdx === 0 ? "🏆 #1 Best Pick" : `#${rankIdx + 1} TOPSIS`}</span>`}
-                ${p.isParetoOptimal ? `<span class="pareto-tag">💎 Pareto Best</span>` : ""}
+                ${p.isParetoOptimal ? `<span class="pareto-tag">💎 Best Value</span>` : ""}
               </div>
             </div>
             <div class="visual-badges">
@@ -1503,12 +1504,12 @@
               <span class="mrp">₹${formatInr(p.mrp)}</span>
               <span class="save-tag">${discountPct}% off · Save ₹${formatInr(savedRs)}</span>
             </div>
-            <span class="star-pill" title="Bayesian Trust Rating: ${p.bayesianRating}★ | Wilson Confidence: ${p.wilsonConfidence}%">★ ${p.rating} (${p.reviewCount.toLocaleString("en-IN")})</span>
+            <span class="star-pill" title="Trusted rating: ${p.bayesianRating}★ | Review confidence: ${p.wilsonConfidence}%">★ ${p.rating} (${p.reviewCount.toLocaleString("en-IN")})</span>
           </div>
 
           <div class="deal-meta-strip">
             <span class="deal-gauge-pill ${insight.tone}">${insight.badgeLabel} · ${insight.buyConfidence}%</span>
-            <span class="js-history-btn" data-id="${p.id}" style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;" title="Click for full 60d price history & EWMA forecast">
+            <span class="js-history-btn" data-id="${p.id}" style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;" title="Click for 60-day price history and 7-day estimate">
               ${renderPriceSparkline(p.priceHistory60d, 64, 18)}
             </span>
             <span style="font-size:0.72rem; color:var(--text-secondary);">🚚 <strong>${formatDeliveryDate(p.deliveryDays)}</strong></span>
@@ -1531,13 +1532,13 @@
           <!-- Expandable Color-Coded TOPSIS X-Ray Panel -->
           <div class="xray-panel">
             <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--navy); margin-bottom:2px;">
-              <span>🧠 TOPSIS Closeness: ${p.topsisCloseness}</span>
-              <span style="color:var(--indigo);">Z-Score: ${insight.zScore >= 0 ? "+" : ""}${insight.zScore}</span>
+              <span>🧠 TOPSIS score: ${p.topsisCloseness}</span>
+              <span style="color:var(--indigo);">Price: ${priceVsUsual(insight)}</span>
             </div>
             ${[
-              ["Style/TF-IDF", sb.preference, "bar-pref"],
+              ["Style Match", sb.preference, "bar-pref"],
               ["Net Price", sb.price, "bar-price"],
-              ["Bayesian ★", sb.quality, "bar-qual"],
+              ["Trusted ★", sb.quality, "bar-qual"],
               ["Delivery ETA", sb.delivery, "bar-del"],
               ["Seller Trust", sb.trust, "bar-trust"]
             ].map(([label, val, barCls]) => `
@@ -1648,7 +1649,7 @@
 
     lastOrganicResults = organic;
     const paretoCount = organic.filter((p) => p.isParetoOptimal).length;
-    if (paretoCountLabel) paretoCountLabel.textContent = `${paretoCount} Pareto Optimal`;
+    if (paretoCountLabel) paretoCountLabel.textContent = `${paretoCount} Best Value`;
 
     resultsSummary.textContent = `${organic.length} ${savedOnly ? "saved wishlist item" : (dealRadarOnly ? "60-day low deal" : "TOPSIS-ranked product")}${organic.length === 1 ? "" : "s"} for ${currentSlots.location}`;
     rankingModeBadge.textContent = selectedBankCard !== "none" ? `${weights.modeLabel} · ${selectedBankCard.toUpperCase()} Applied` : weights.modeLabel;
@@ -1743,7 +1744,7 @@
     renderQuickRecentChips();
     appendMessage("user", escapeHtml(trimmed));
 
-    const thinkingBubble = appendMessage("bot", `<span class="typing-dots"><span></span><span></span><span></span></span> <span style="font-size:0.74rem; color:var(--text-muted); margin-left:6px;">Running Fuzzy NLP + TOPSIS across 6 stores...</span>`);
+    const thinkingBubble = appendMessage("bot", `<span class="typing-dots"><span></span><span></span><span></span></span> <span style="font-size:0.74rem; color:var(--text-muted); margin-left:6px;">6 stores ke products compare ho rahe hain...</span>`);
 
     cardsGrid.innerHTML = Array.from({ length: 3 }, () => `
       <div class="skeleton-card" aria-hidden="true">
@@ -1806,7 +1807,7 @@
           ? top.siblings.find((s) => s.effectivePrice < getNetPrice(top))
           : null;
 
-        let reply = `<strong>${organic.length} match${organic.length === 1 ? "" : "es"}</strong> (${resMeta.weights.modeLabel} · ${resMeta.paretoCount} 💎 Pareto):<br/>`;
+        let reply = `<strong>${organic.length} match${organic.length === 1 ? "" : "es"}</strong> (${resMeta.weights.modeLabel} · ${resMeta.paretoCount} 💎 Best Value):<br/>`;
         reply += `<span style="font-size:0.75rem; color:var(--text-secondary);">${escapeHtml(top.rationale)}${cheapestSib ? ` · Cheaper: ₹${formatInr(cheapestSib.effectivePrice)} on ${cheapestSib.platform}` : ""}</span>`;
         const miniCards = organic.slice(0, 2).map((item) => {
           const thumb = STUDIO_PHOTO_CATS.has(item.category)
@@ -2002,12 +2003,12 @@
     const rows = [
       { label: "Platform & Seller", win: () => false, fn: (p) => `<strong>${p.platform}</strong><br/><span style="color:var(--text-muted)">${escapeHtml(p.sellerBadge)}</span>` },
       { label: "Net Price", win: (p) => getNetPrice(p) === minPrice, fn: (p) => `<strong>₹${formatInr(getNetPrice(p))}</strong> <span style="color:var(--text-muted); text-decoration:line-through;">₹${formatInr(p.mrp)}</span>` },
-      { label: "TOPSIS Score", win: (p) => p.matchScore === maxScore, fn: (p) => `<strong>${p.matchScore}%</strong> (Cᵢ=${p.topsisCloseness})<br/><span style="color:var(--text-muted); font-size:0.74rem;">${escapeHtml(p.rationale)}</span>` },
-      { label: "Bayesian Rating", win: (p) => (p.bayesianRating || p.rating) === maxRating, fn: (p) => `★ ${p.rating} (Bayes ${p.bayesianRating}★ · ${p.reviewCount.toLocaleString("en-IN")})<br/><span style="color:var(--text-muted); font-size:0.74rem;">${escapeHtml(p.reviewSummary)}</span>` },
+      { label: "TOPSIS Score", win: (p) => p.matchScore === maxScore, fn: (p) => `<strong>${p.matchScore}%</strong> (${p.topsisCloseness})<br/><span style="color:var(--text-muted); font-size:0.74rem;">${escapeHtml(p.rationale)}</span>` },
+      { label: "Trusted Rating", win: (p) => (p.bayesianRating || p.rating) === maxRating, fn: (p) => `★ ${p.rating} (trusted ${p.bayesianRating}★ · ${p.reviewCount.toLocaleString("en-IN")})<br/><span style="color:var(--text-muted); font-size:0.74rem;">${escapeHtml(p.reviewSummary)}</span>` },
       { label: "Delivery ETA", win: (p) => p.deliveryDays === minDays, fn: (p) => `${p.deliveryDays} days (${formatDeliveryDate(p.deliveryDays)})` },
       { label: "Return Policy", win: (p) => p.returnDays === maxReturn && p.returnType === "Easy Free Return", fn: (p) => `${p.returnDays} days · ${p.returnType}` },
       {
-        label: "EWMA Price Intel",
+        label: "Price Check",
         win: () => false,
         fn: (p) => `${renderPriceSparkline(p.priceHistory60d)}<div style="font-size:0.72rem; color:var(--text-secondary); margin-top:4px;">${p.priceInsight.badgeLabel} (${p.priceInsight.buyConfidence}%) · 7d Est: ₹${formatInr(p.priceInsight.predicted7d)}</div>`
       },
@@ -2865,7 +2866,7 @@
       { group: "Quick Actions", label: "🛒 Open Multi-Store Budget Cart", sub: `${state.cart.length} items`, run: () => { renderCartModal(); document.getElementById("cartModal").classList.add("open"); } },
       { group: "Quick Actions", label: "♡ Toggle Saved Wishlist Filter", sub: `${state.wishlist.length} saved`, run: () => btnSavedOnly && btnSavedOnly.click() },
       { group: "Quick Actions", label: "⚖️ Compare Top 3 Products", sub: "TOPSIS", run: () => document.getElementById("btnCompareTop3").click() },
-      { group: "Quick Actions", label: "🧠 Open Interactive Algorithm Lab", sub: "Pareto + Knapsack", run: () => openAlgoLab("pareto") },
+      { group: "Quick Actions", label: "🧠 See How Ranking Works", sub: "Best value + budget cart", run: () => openAlgoLab("pareto") },
       { group: "Quick Actions", label: "🚀 Switch to Phase 2 Scale Suite", sub: "Module", run: () => { const b = document.getElementById("btnPhase2Mode"); if (b) b.click(); } },
       { group: "Quick Actions", label: "↺ Reset All Filters", sub: "Clear", run: () => resetAllFilters(true) }
     ];

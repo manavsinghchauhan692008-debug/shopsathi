@@ -168,7 +168,7 @@
     root.querySelector("#p2TrustReport").innerHTML = `
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
         <div class="stat-pill"><span>Trust Forensics Score</span><strong style="color:${score >= 78 ? "var(--trust)" : score >= 55 ? "var(--amber)" : "var(--rose)"};">${score} / 100</strong></div>
-        <div class="stat-pill"><span>Adjusted Real Rating</span><strong>★ ${adjusted} <span style="font-size:0.72rem; color:var(--text-muted);">(Wilson ${bayes.wilsonScore}%)</span></strong></div>
+        <div class="stat-pill"><span>Adjusted Real Rating</span><strong>★ ${adjusted} <span style="font-size:0.72rem; color:var(--text-muted);">(review confidence ${bayes.wilsonScore}%)</span></strong></div>
       </div>
       <div style="margin-bottom:10px;"><span class="${pillCls}">Verdict: ${verdict}</span></div>
       ${signals.map((s) => `

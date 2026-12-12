@@ -359,7 +359,7 @@
 
     let verdict, tone, badgeLabel;
     if (current <= minPrice * 1.03 || zScore <= -0.8) {
-      verdict = "Strong Buy — Near 60-day verified low";
+      verdict = "Strong Buy — Near 60-day low";
       tone = "good";
       badgeLabel = "Buy Now";
     } else if (buyConfidence >= 65) {

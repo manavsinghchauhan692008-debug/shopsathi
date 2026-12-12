@@ -39,7 +39,7 @@
     </div>
 
     <div class="topbar-actions">
-      <button class="nav-btn algo-accent" id="btnAlgoLab" title="Interactive TOPSIS, Pareto Frontier & 0/1 Knapsack Lab">🧠 Algo Lab</button>
+      <button class="nav-btn algo-accent" id="btnAlgoLab" title="See how TOPSIS ranking, best value and the budget cart work">🧠 Algo Lab</button>
       <button class="nav-btn" id="btnBudgetCart">
         🛒 Cart <span class="badge-count" id="cartCount">0</span>
       </button>
@@ -74,8 +74,8 @@
         <div class="savings-anchor" id="savingsAnchor">
           ✓ Comparing 6 stores · <strong>Save up to ₹950</strong> on sample prices
         </div>
-        <button type="button" class="pareto-pill-strip" id="btnParetoQuick" title="Click to open interactive Pareto Deal Map">
-          💎 <span id="paretoCountLabel">0 Pareto Optimal</span> · TOPSIS ranking
+        <button type="button" class="pareto-pill-strip" id="btnParetoQuick" title="Click to open the best value map">
+          💎 <span id="paretoCountLabel">0 Best Value</span> · TOPSIS ranking
         </button>
       </div>
     </div>
@@ -185,10 +185,10 @@
 
           <select id="filterSort" class="select-input" aria-label="Sort by">
             <option value="match">Best TOPSIS Match</option>
-            <option value="deal_score">Best Buy-Now Score (EWMA)</option>
+            <option value="deal_score">Best Buy-Now Score</option>
             <option value="price_asc">Lowest Net Price</option>
             <option value="delivery_asc">Fastest Delivery</option>
-            <option value="rating_desc">Highest Bayesian Rating</option>
+            <option value="rating_desc">Highest Trusted Rating</option>
           </select>
         </div>
 
@@ -270,9 +270,9 @@
         </div>
 
         <div class="weight-grid" id="liveWeightSliders">
-          <label class="weight-item"><span>Style / TF-IDF: <strong id="wValPref">30%</strong></span><input type="range" id="wSliderPref" min="5" max="60" value="30" /></label>
+          <label class="weight-item"><span>Style Match: <strong id="wValPref">30%</strong></span><input type="range" id="wSliderPref" min="5" max="60" value="30" /></label>
           <label class="weight-item"><span>Net Price: <strong id="wValPrice">20%</strong></span><input type="range" id="wSliderPrice" min="5" max="60" value="20" /></label>
-          <label class="weight-item"><span>Bayesian Quality: <strong id="wValQual">20%</strong></span><input type="range" id="wSliderQual" min="5" max="60" value="20" /></label>
+          <label class="weight-item"><span>Trusted Rating: <strong id="wValQual">20%</strong></span><input type="range" id="wSliderQual" min="5" max="60" value="20" /></label>
           <label class="weight-item"><span>Delivery ETA: <strong id="wValDel">15%</strong></span><input type="range" id="wSliderDel" min="5" max="60" value="15" /></label>
           <label class="weight-item"><span>Seller Trust: <strong id="wValTrust">15%</strong></span><input type="range" id="wSliderTrust" min="5" max="60" value="15" /></label>
         </div>
@@ -328,13 +328,13 @@
   <div class="modal-backdrop" id="algoLabModal">
     <div class="modal" style="max-width:900px;">
       <div class="modal-head">
-        <h3>🧠 ShopSathi Interactive Algorithm Lab</h3>
+        <h3>🧠 How ShopSathi Ranks Products</h3>
         <button class="close-btn" data-close="algoLabModal">&times;</button>
       </div>
       <div class="lab-tabs" id="algoLabTabs">
-        <button type="button" class="lab-tab active" data-lab="pareto">💎 Pareto Deal Map &amp; TOPSIS</button>
-        <button type="button" class="lab-tab" data-lab="knapsack">🎒 0/1 Knapsack Bundle Optimizer</button>
-        <button type="button" class="lab-tab" data-lab="stack">⚙️ All 7 Algorithms (Math &amp; Live Specs)</button>
+        <button type="button" class="lab-tab active" data-lab="pareto">💎 Best Value Map &amp; TOPSIS</button>
+        <button type="button" class="lab-tab" data-lab="knapsack">🎒 Budget Cart Builder</button>
+        <button type="button" class="lab-tab" data-lab="stack">⚙️ How It Works</button>
       </div>
       <div id="algoLabContent"></div>
     </div>
