@@ -5,6 +5,10 @@
 > **Portfolio:** [manavsinghchauhan692008-debug.github.io](https://manavsinghchauhan692008-debug.github.io/)  
 > **Tagline:** *Ek Chat, Saare Stores, Asli Daam.*
 
+[![ShopSathi home screen with the chat on the left and ranked products on the right](assets/screenshot.jpg)](https://manavsinghchauhan692008-debug.github.io/shopsathi/)
+
+*Click the picture to open the live demo.*
+
 ## What it is
 A web app that helps you choose a product. You type what you want in Hinglish or English, and it compares the options, checks whether the MRP looks inflated, and can fit a cart into your budget.
 
