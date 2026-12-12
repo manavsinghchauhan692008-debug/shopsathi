@@ -1,20 +1,23 @@
-# ShopSathi (v2.6) — Hinglish Cross-Platform AI Shopping Assistant (Public Demo)
+# ShopSathi (v2.6) — Hinglish Shopping Assistant (Demo)
 
-> **Author & Solo Developer:** Manav Singh Chauhan *(100% independently designed, coded, tested, and documented solo)*  
-> **Live Interactive PWA:** [manavsinghchauhan692008-debug.github.io/shopsathi](https://manavsinghchauhan692008-debug.github.io/shopsathi/)  
+> **Solo project by:** Manav Singh Chauhan  
+> **Live demo (PWA):** [manavsinghchauhan692008-debug.github.io/shopsathi](https://manavsinghchauhan692008-debug.github.io/shopsathi/)  
 > **Portfolio:** [manavsinghchauhan692008-debug.github.io](https://manavsinghchauhan692008-debug.github.io/)  
 > **Tagline:** *Ek Chat, Saare Stores, Asli Daam.*
 
-## Overview
-ShopSathi unifies product discovery, true net-price normalization, 60-day fake-sale MRP detection, and multi-criteria ranking across **Amazon, Flipkart, Myntra, Ajio, Meesho, Shopsy, and ONDC** (9 categories, 37 benchmarked SKUs, 26 modular features).
+## What it is
+A web app that helps you choose a product. You type what you want in Hinglish or English, and it compares the options, checks whether the MRP looks inflated, and can fit a cart into your budget.
 
-## 7 Core Quantitative Algorithms
-1. **Damerau-Levenshtein Fuzzy Matcher** — `O(m·n)` typo-tolerant brand & product query matching
-2. **TF-IDF Cosine Similarity** — Hinglish + domain feature ranking
-3. **TOPSIS MCDM Engine** — 5-axis normalized objective trade-off scoring
-4. **Bayesian + Wilson Score** — Sample-size adjusted seller & review trust rating
-5. **Z-Score + EWMA Forecast** — 60-day historical MRP anomaly & CCPA 2023 fake-sale audit
-6. **Pareto Skyline Frontier** — Non-dominated price vs rating discovery
-7. **0/1 Knapsack Dynamic Programming** — Optimal multi-item cart solver within user budget
+It runs on a sample catalog of 37 products in 9 categories, modelled on listings from Amazon, Flipkart, Myntra, Ajio, Shopsy and ONDC. Prices, ratings and price history are sample data, not live store data.
 
-*Note: This public repository hosts the client-side PWA showcase & Algo Lab demo running locally in the browser (`localStorage`). Private investor decks and serverless webhook endpoints remain in private development storage.*
+## Main features
+- **Hinglish chat** that handles spelling mistakes, for example "sneekrs" for sneakers.
+- **Product ranking with TOPSIS**, based on five things: match with your request, price, quality, delivery and trust.
+- **Fake-sale check** that flags an MRP far above the product's 60-day average price.
+- **Rating trust**, so a rating from many reviews counts more than the same rating from a few.
+- **Budget cart** that picks products within the amount you set.
+- **PWA**, so it can be installed and opened offline after the first visit.
+
+## How it works
+- Plain HTML, CSS and JavaScript, with no framework. It runs in the browser and saves data in `localStorage`.
+- `catalog.js` has the sample products, `engine.js` has the search, ranking and price logic, and `app.js` has the screens.
