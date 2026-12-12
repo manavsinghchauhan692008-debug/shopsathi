@@ -1,4 +1,4 @@
-const CACHE_NAME = "shopsathi-v2.6.4-pwa";
+const CACHE_NAME = "shopsathi-v2.6.5-pwa";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -33,7 +33,8 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      // Both demos share one site address, so only remove this demo's own old files
+      Promise.all(keys.filter((k) => k.startsWith("shopsathi-") && k !== CACHE_NAME).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -54,7 +55,7 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => cached);
+        .catch(() => cached || caches.match(event.request, { ignoreSearch: true }));
       return cached || networkFetch;
     })
   );
