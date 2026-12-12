@@ -2,7 +2,7 @@
 // Adds 3 high-impact Indian shopping modules cleanly separated from Phase 1:
 // 5. Smart Card & No-Cost EMI Reality Optimizer (Catalog-connected)
 // 6. Campus & Family Group-Buy + Fair UPI Split Calculator
-// 7. Post-Purchase Return Countdown & Warranty Vault (DPDP Local-Only)
+// 7. Post-Purchase Return Countdown & Warranty Vault (saved in this browser)
 
 (function () {
   const VAULT_KEY = "shopsathi_phase2_vault_v1";
@@ -296,7 +296,7 @@
     return `
       <div class="p2-grid-2">
         <div class="p2-card">
-          <h3>🧾 Log Purchase for Return &amp; Warranty Shield <span class="p2-pill-green">DPDP Local-Only</span></h3>
+          <h3>🧾 Log Purchase for Return &amp; Warranty Shield <span class="p2-pill-green">Saved in this browser</span></h3>
           <p style="font-size:0.79rem; color:var(--text-secondary);">Order place karne ke baad yahan (ya Phase 1 Forecast modal se) log karo — ShopSathi return deadline &amp; warranty expiry track rakhega.</p>
           <div class="p2-form-row">
             <label for="p2VaultTitle">Product Name</label>

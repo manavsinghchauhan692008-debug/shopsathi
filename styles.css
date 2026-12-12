@@ -23,7 +23,7 @@
   --cta-hover: #c2410c;
   --cta-soft: #fff7ed;
   --cta-glow: 0 8px 22px rgba(234, 88, 12, 0.30);
-  --trust: #059669;
+  --trust: #047857;
   --trust-soft: #ecfdf5;
   --indigo: #4f46e5;
   --indigo-soft: #eef2ff;
@@ -33,7 +33,7 @@
   --sky-soft: #f0f9ff;
   --teal: #0d9488;
   --teal-soft: #f0fdfa;
-  --amber: #d97706;
+  --amber: #b45309;
   --amber-soft: #fffbeb;
   --rose: #e11d48;
   --rose-soft: #fff1f2;
@@ -362,9 +362,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .telemetry-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 .savings-anchor {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: inline-block;
+  line-height: 1.5;
   font-size: 0.76rem;
   color: var(--navy);
   background: var(--surface);

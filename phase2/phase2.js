@@ -1,4 +1,4 @@
-// ShopSathi Phase 2 — Live Monetization, Festive War-Room, ONDC Beckn & Telemetry
+// ShopSathi Phase 2 — Affiliate links, Festive War-Room, ONDC Beckn & Telemetry
 // Strictly isolated module (public/phase2/phase2.js) so Phase 1 app.js stays 100% clean.
 
 (function () {
@@ -78,18 +78,25 @@
       .replace(/'/g, "&#39;");
   }
 
+  // Earlier versions saved these made-up IDs. They are not real accounts, so drop them.
+  const OLD_SAMPLE_IDS = ["shopsathi_cid_demo", "shopsathi-21", "shopsathi_fk"];
+
+  // Affiliate IDs start empty: Buy links stay plain until someone saves their own ID.
   function loadP2Config() {
-    try {
-      const raw = localStorage.getItem(P2_STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
-    } catch (e) {}
-    return {
-      cuelinksId: "shopsathi_cid_demo",
-      amazonTag: "shopsathi-21",
-      flipkartAffId: "shopsathi_fk",
+    const cfg = {
+      cuelinksId: "",
+      amazonTag: "",
+      flipkartAffId: "",
       activeMode: "phase1",
       activeSubTab: "affiliate"
     };
+    try {
+      Object.assign(cfg, JSON.parse(localStorage.getItem(P2_STORAGE_KEY)) || {});
+    } catch (e) {}
+    ["cuelinksId", "amazonTag", "flipkartAffId"].forEach((key) => {
+      if (OLD_SAMPLE_IDS.includes(cfg[key])) cfg[key] = "";
+    });
+    return cfg;
   }
 
   function saveP2Config(cfg) {
@@ -215,18 +222,18 @@
           <div class="p2-grid-2">
             <div class="p2-card">
               <h3>🔗 Affiliate Tag Settings <span class="p2-pill-green">Synced to Phase 1</span></h3>
-              <p style="font-size:0.79rem; color:var(--text-secondary);">Apne real Cuelinks, Amazon Associates, aur Flipkart Affiliate IDs yahan save karo — Phase 1 ke sabhi outbound Buy URLs automatically monetized links mein wrap ho jaate hain.</p>
+              <p style="font-size:0.79rem; color:var(--text-secondary);">Abhi koi affiliate ID nahi lagi hai, isliye Buy buttons normal store search kholte hain. Apni ID save karoge to woh Phase 1 ke Buy links mein jud jaayegi.</p>
               <div class="p2-form-row">
                 <label for="p2CuelinksId">Cuelinks Publisher CID (Myntra, Ajio, Shopsy)</label>
-                <input type="text" id="p2CuelinksId" class="text-input" value="${escapeHtml(cfg.cuelinksId)}" />
+                <input type="text" id="p2CuelinksId" class="text-input" placeholder="Khaali = normal link" value="${escapeHtml(cfg.cuelinksId)}" />
               </div>
               <div class="p2-form-row">
                 <label for="p2AmazonTag">Amazon.in Associates Tag</label>
-                <input type="text" id="p2AmazonTag" class="text-input" value="${escapeHtml(cfg.amazonTag)}" />
+                <input type="text" id="p2AmazonTag" class="text-input" placeholder="Khaali = normal link" value="${escapeHtml(cfg.amazonTag)}" />
               </div>
               <div class="p2-form-row">
                 <label for="p2FlipkartId">Flipkart Affiliate ID</label>
-                <input type="text" id="p2FlipkartId" class="text-input" value="${escapeHtml(cfg.flipkartAffId)}" />
+                <input type="text" id="p2FlipkartId" class="text-input" placeholder="Khaali = normal link" value="${escapeHtml(cfg.flipkartAffId)}" />
               </div>
               <div style="display:flex; gap:8px; margin-top:4px;">
                 <button type="button" class="btn-primary" id="btnSaveAffConfig">Save Affiliate Tags</button>
@@ -236,7 +243,7 @@
 
             <div class="p2-card">
               <h3>📈 Affiliate Link Preview</h3>
-              <p style="font-size:0.79rem; color:var(--text-secondary);">Phase 1 ke sample products ke affiliate links aur estimated payouts:</p>
+              <p style="font-size:0.79rem; color:var(--text-secondary);">Phase 1 ke sample products ke Buy links, aur sample commission rate par hisaab:</p>
               <div>
                 ${[catalog[0], catalog[1], catalog[3], catalog[25]].filter(Boolean).map((p) => {
                   const url = buildAffiliateUrl(p, cfg);
@@ -434,19 +441,22 @@
       const saveBtn = document.getElementById("btnSaveAffConfig");
       if (saveBtn) {
         saveBtn.addEventListener("click", () => {
-          cfg.cuelinksId = document.getElementById("p2CuelinksId").value.trim() || "shopsathi_cid_demo";
-          cfg.amazonTag = document.getElementById("p2AmazonTag").value.trim() || "shopsathi-21";
-          cfg.flipkartAffId = document.getElementById("p2FlipkartId").value.trim() || "shopsathi_fk";
+          cfg.cuelinksId = document.getElementById("p2CuelinksId").value.trim();
+          cfg.amazonTag = document.getElementById("p2AmazonTag").value.trim();
+          cfg.flipkartAffId = document.getElementById("p2FlipkartId").value.trim();
           saveP2Config(cfg);
           renderPhase2Workspace();
-          showP2Toast("✓ Phase 2 Affiliate Tags saved & Phase 1 links updated!");
+          showP2Toast("✓ Saved. Phase 1 ke Buy links update ho gaye.");
         });
       }
 
       const testBtn = document.getElementById("btnTestAffLink");
       if (testBtn) {
         testBtn.addEventListener("click", () => {
-          showP2Toast("✓ Amazon, Flipkart & Cuelinks link formats are set");
+          const saved = [["Amazon", cfg.amazonTag], ["Flipkart", cfg.flipkartAffId], ["Cuelinks", cfg.cuelinksId]]
+            .filter(([, id]) => id)
+            .map(([name]) => name);
+          showP2Toast(saved.length ? "✓ ID lagi hai: " + saved.join(", ") : "Koi ID save nahi hai. Buy links normal hain.");
         });
       }
 

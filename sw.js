@@ -1,4 +1,4 @@
-const CACHE_NAME = "shopsathi-v2.6.3-pwa";
+const CACHE_NAME = "shopsathi-v2.6.4-pwa";
 const APP_SHELL = [
   "./",
   "./index.html",

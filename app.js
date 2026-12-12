@@ -2589,7 +2589,7 @@
     state = { location: "Haridwar (249401)", waPhone: "", alerts: [], wishlist: [], cart: [], recentSearches: [], cartBudget: 3000, clicks: [] };
     compareIds = [];
     chatMessages.innerHTML = "";
-    appendMessage("bot", "Aapka saara local data, cart, alerts aur chat history DPDP Act ke mutabik erase ho gaya hai.");
+    appendMessage("bot", "Aapka saara local data, cart, alerts aur chat history erase ho gaya hai.");
     persistState();
     updateCompareBar();
     resetAllFilters(false);
