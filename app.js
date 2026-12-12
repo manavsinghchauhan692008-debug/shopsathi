@@ -330,7 +330,7 @@
     const div = document.createElement("div");
     div.className = `msg ${role}`;
     if (role === "bot") {
-      div.innerHTML = `<div class="msg-bot-head"><span class="msg-bot-avatar">S</span> ShopSathi AI</div><div>${html}</div>`;
+      div.innerHTML = `<div class="msg-bot-head"><span class="msg-bot-avatar">S</span> ShopSathi</div><div>${html}</div>`;
     } else {
       div.innerHTML = html;
     }
@@ -1162,7 +1162,7 @@
     const knapsackBanner = `
       <div class="info-box" style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; border-color:rgba(79,70,229,0.28); background:var(--indigo-soft);">
         <div style="font-size:0.78rem; color:var(--navy);">
-          <strong>🎒 0/1 Knapsack AI Auto-Builder:</strong> Let DP pick the highest-value multi-store bundle under <strong>₹${formatInr(state.cartBudget)}</strong>.
+          <strong>🎒 Budget Auto-Builder:</strong> Picks the best-value set of products under <strong>₹${formatInr(state.cartBudget)}</strong>.
         </div>
         <button type="button" class="btn-navy" id="btnAutoKnapsackCart" style="padding:6px 12px; font-size:0.74rem;">⚡ Auto-Optimize Cart</button>
       </div>
@@ -1383,7 +1383,7 @@
       chips.push({ key: "delivery", label: `Delivery ≤ ${d}d` });
     }
     if (filterEasyReturn.checked || currentSlots.easyReturnOnly) chips.push({ key: "return", label: "Safe Refund Only" });
-    if (dealRadarOnly) chips.push({ key: "dealRadar", label: "🔥 Verified 60d Lows" });
+    if (dealRadarOnly) chips.push({ key: "dealRadar", label: "🔥 60-Day Lows" });
     if (savedOnly) chips.push({ key: "saved", label: "♥ Saved Wishlist" });
     if (selectedBankCard !== "none") chips.push({ key: "bank", label: `Card: ${selectedBankCard.toUpperCase()}` });
     if (quickSearchInput && quickSearchInput.value.trim()) chips.push({ key: "search", label: `Search: "${quickSearchInput.value.trim()}"` });
@@ -1650,12 +1650,12 @@
     const paretoCount = organic.filter((p) => p.isParetoOptimal).length;
     if (paretoCountLabel) paretoCountLabel.textContent = `${paretoCount} Pareto Optimal`;
 
-    resultsSummary.textContent = `${organic.length} ${savedOnly ? "saved wishlist item" : (dealRadarOnly ? "verified 60d-low deal" : "TOPSIS-ranked match")}${organic.length === 1 ? "" : "s"} for ${currentSlots.location}`;
+    resultsSummary.textContent = `${organic.length} ${savedOnly ? "saved wishlist item" : (dealRadarOnly ? "60-day low deal" : "TOPSIS-ranked product")}${organic.length === 1 ? "" : "s"} for ${currentSlots.location}`;
     rankingModeBadge.textContent = selectedBankCard !== "none" ? `${weights.modeLabel} · ${selectedBankCard.toUpperCase()} Applied` : weights.modeLabel;
 
     if (organic.length > 0) {
       const maxSave = Math.max(...organic.map((p) => p.mrp - getNetPrice(p)));
-      savingsAnchor.innerHTML = `✓ Comparing ${activePlatforms.length} Indian stores · <strong>Save up to ₹${formatInr(maxSave)}</strong> with verified net pricing`;
+      savingsAnchor.innerHTML = `✓ Comparing ${activePlatforms.length} stores · <strong>Save up to ₹${formatInr(maxSave)}</strong> on sample prices`;
     }
 
     if (organic.length === 0) {
@@ -1712,7 +1712,7 @@
     if (lower === "reset" || lower === "clear" || lower === "clear filters") {
       appendMessage("user", escapeHtml(trimmed));
       resetAllFilters(true);
-      appendMessage("bot", "Filters & chat context reset! Sabhi 9 categories aur 6 stores live hain.");
+      appendMessage("bot", "Filters & chat context reset! Sabhi 9 categories aur 6 stores wapas dikh rahe hain.");
       return;
     }
     if (/\bcompare\b/.test(lower) && /\b(top|3|them|these|results)\b/.test(lower)) {
@@ -1832,7 +1832,7 @@
         reply += `
           <div class="chat-action-row">
             ${organic.length >= 2 ? `<button type="button" class="chat-action-btn js-chat-compare">⚖️ Compare Top ${Math.min(3, organic.length)}</button>` : ""}
-            <button type="button" class="chat-action-btn js-chat-lows">🔥 Verified Lows</button>
+            <button type="button" class="chat-action-btn js-chat-lows">🔥 60-Day Lows</button>
             <button type="button" class="chat-action-btn js-chat-knapsack">🎒 Auto-Build Cart</button>
           </div>
         `;
@@ -2246,7 +2246,7 @@
     dealRadarOnly = !dealRadarOnly;
     btnDealRadar.classList.toggle("active-toggle", dealRadarOnly);
     renderResults();
-    showToast(dealRadarOnly ? "🔥 Showing verified 60-day lowest prices only" : "Showing all ranked matches");
+    showToast(dealRadarOnly ? "🔥 Showing products near their 60-day low" : "Showing all ranked matches");
   });
 
   if (btnSavedOnly) {
@@ -2454,7 +2454,7 @@
 
   function renderWelcomeBubble() {
     appendMessage("bot", `
-      Namaste! Main <strong>ShopSathi AI v2.6</strong> hoon. Apni need Hinglish ya English mein likho (typos &amp; ₹50k budgets chalenge), 🎙️ bolo, ya 📷 photo upload karo.
+      Namaste! Main <strong>ShopSathi v2.6</strong> hoon. Apni need Hinglish ya English mein likho (typos &amp; ₹50k budgets chalenge), 🎙️ bolo, ya 📷 photo upload karo.
       <div class="chat-starter-grid">
         <button type="button" class="chat-starter-card js-starter-query" data-query="₹1,200 ke andar pastel green pure cotton kurta chahiye, size M, easy return">
           <span>👘 Pastel Cotton Kurta ≤ ₹1,200</span><span>Try ↗</span>
@@ -2816,9 +2816,9 @@
     workspaceEl.classList.toggle("chat-collapsed", isCollapsed);
     if (btnFocusGrid) {
       btnFocusGrid.classList.toggle("active-toggle", isCollapsed);
-      btnFocusGrid.textContent = isCollapsed ? "💬 Show AI Chat" : "⛶ Focus Grid";
+      btnFocusGrid.textContent = isCollapsed ? "💬 Show Chat" : "⛶ Focus Grid";
     }
-    showToast(isCollapsed ? "⛶ Full-Width Focus Grid enabled" : "💬 Split AI Assistant Chat restored");
+    showToast(isCollapsed ? "⛶ Full-Width Focus Grid enabled" : "💬 Chat panel restored");
   }
   if (btnFocusGrid) btnFocusGrid.addEventListener("click", () => toggleFocusGrid());
   if (btnCollapseChat) btnCollapseChat.addEventListener("click", () => toggleFocusGrid(true));
@@ -2849,7 +2849,7 @@
       selectedBankCard = selectedBankCard === bank && bank !== "none" ? "none" : bank;
       filterBankCard.value = selectedBankCard;
       renderResults();
-      showToast(selectedBankCard === "none" ? "💳 Card/UPI offer cleared" : `💳 ${selectedBankCard.toUpperCase()} discount applied live across all stores`);
+      showToast(selectedBankCard === "none" ? "💳 Card/UPI offer cleared" : `💳 ${selectedBankCard.toUpperCase()} discount applied across all stores`);
     });
   }
 

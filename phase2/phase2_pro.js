@@ -335,7 +335,7 @@
     let border = "rgba(5,150,105,0.35)";
 
     if (urg === "now" || cat === "essentials") {
-      headline = "✅ BUY NOW (Use Bank/UPI + Verified 60d Low)";
+      headline = "✅ BUY NOW (Use Bank/UPI + 60-Day Low)";
       detail = "Urgent need ya daily essentials ke liye mega sale ka wait karne se zyada fayda abhi 60-day true low + UPI/card discount stack karne mein hai.";
     } else if (daysAway <= 30) {
       headline = `⏳ WAIT ${daysAway} DAYS FOR ${nextSale.name.toUpperCase()}`;

@@ -57,7 +57,7 @@
     {
       id: "ondc_d2c_04",
       title: "Minimalist Analog Quartz Gift Watch — Steel Mesh",
-      seller: "Jaipur Horology Crafts (ONDC Verified)",
+      seller: "Jaipur Horology Crafts (Jaipur)",
       category: "watch",
       price: 1149,
       mrp: 2499,
@@ -194,10 +194,10 @@
           <div>
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
               <span class="p2-badge" style="background:var(--cta); color:#fff; border:none;">Phase 2 · Scale &amp; Monetization</span>
-              <span style="font-size:0.74rem; color:#cbd5e1;">10 Isolated Modules · Synced Live with Phase 1</span>
+              <span style="font-size:0.74rem; color:#cbd5e1;">10 modules · Demo on sample data</span>
             </div>
             <h1>ShopSathi Phase 2 — Scale, Monetization, Trust &amp; Retention Suite</h1>
-            <p>Affiliate deep-link routing (live on Phase 1 Buy links), festive fake-MRP war-room, ONDC Beckn v1.2 sandbox, card/EMI reality check, group-buy UPI splitter, return vault, review forensics, and sale timing predictor.</p>
+            <p>Affiliate links for the Phase 1 Buy buttons, fake-MRP check, sample ONDC messages, card/EMI comparison, group-buy UPI splitter, return vault, review check, and sale timing. Sab sample data par chalta hai.</p>
           </div>
           <button type="button" class="nav-btn" id="btnBackToP1" style="background:rgba(255,255,255,0.14); color:#ffffff; border-color:rgba(255,255,255,0.30);">
             ← Back to Phase 1 Shopper App
@@ -207,14 +207,14 @@
         <div class="p2-subnav" id="p2Subnav">
           <button type="button" class="p2-subtab ${cfg.activeSubTab === "affiliate" ? "active" : ""}" data-tab="affiliate">💸 1. Affiliate Routing</button>
           <button type="button" class="p2-subtab ${cfg.activeSubTab === "festive" ? "active" : ""}" data-tab="festive">🔥 2. Festive War-Room</button>
-          <button type="button" class="p2-subtab ${cfg.activeSubTab === "ondc" ? "active" : ""}" data-tab="ondc">🌐 3. ONDC Sandbox</button>
-          <button type="button" class="p2-subtab ${cfg.activeSubTab === "telemetry" ? "active" : ""}" data-tab="telemetry">📊 4. Founder Telemetry</button>
+          <button type="button" class="p2-subtab ${cfg.activeSubTab === "ondc" ? "active" : ""}" data-tab="ondc">🌐 3. ONDC Sample</button>
+          <button type="button" class="p2-subtab ${cfg.activeSubTab === "telemetry" ? "active" : ""}" data-tab="telemetry">📊 4. Session Stats</button>
         </div>
 
         <div class="p2-panel ${cfg.activeSubTab === "affiliate" ? "active" : ""}" data-panel="affiliate">
           <div class="p2-grid-2">
             <div class="p2-card">
-              <h3>🔗 Live Affiliate Tag Configuration <span class="p2-pill-green">Synced to Phase 1</span></h3>
+              <h3>🔗 Affiliate Tag Settings <span class="p2-pill-green">Synced to Phase 1</span></h3>
               <p style="font-size:0.79rem; color:var(--text-secondary);">Apne real Cuelinks, Amazon Associates, aur Flipkart Affiliate IDs yahan save karo — Phase 1 ke sabhi outbound Buy URLs automatically monetized links mein wrap ho jaate hain.</p>
               <div class="p2-form-row">
                 <label for="p2CuelinksId">Cuelinks Publisher CID (Myntra, Ajio, Shopsy)</label>
@@ -235,8 +235,8 @@
             </div>
 
             <div class="p2-card">
-              <h3>📈 Live Monetized Deep-Link Preview</h3>
-              <p style="font-size:0.79rem; color:var(--text-secondary);">Phase 1 ke sample products ke live monetized URLs aur verified ceiling payouts:</p>
+              <h3>📈 Affiliate Link Preview</h3>
+              <p style="font-size:0.79rem; color:var(--text-secondary);">Phase 1 ke sample products ke affiliate links aur estimated payouts:</p>
               <div>
                 ${[catalog[0], catalog[1], catalog[3], catalog[25]].filter(Boolean).map((p) => {
                   const url = buildAffiliateUrl(p, cfg);
@@ -265,7 +265,7 @@
               <div class="p2-kpi-sub">Across 6 Indian marketplaces</div>
             </div>
             <div class="p2-kpi">
-              <div class="p2-kpi-label">Verified 60-Day True Lows</div>
+              <div class="p2-kpi-label">60-Day Lows</div>
               <div class="p2-kpi-val" style="color:var(--trust);">${trueLows.length} Deals</div>
               <div class="p2-kpi-sub">Safe to buy right now</div>
             </div>
@@ -283,7 +283,7 @@
 
           <div class="p2-grid-2">
             <div class="p2-card">
-              <h3>✅ Verified Festive True Lows <span class="p2-pill-green">Buy Now</span></h3>
+              <h3>✅ Products Near Their 60-Day Low <span class="p2-pill-green">Buy Now</span></h3>
               ${trueLows.slice(0, 6).map((p) => `
                 <div class="list-item">
                   <div>
@@ -296,7 +296,7 @@
             </div>
 
             <div class="p2-card">
-              <h3>🚨 Fake-Sale / Inflated MRP Alerts <span class="p2-pill-rose">CCPA Watch</span></h3>
+              <h3>🚨 Fake-Sale / Inflated MRP Alerts <span class="p2-pill-rose">High MRP</span></h3>
               ${fakeMrps.length ? fakeMrps.slice(0, 6).map((p) => `
                 <div class="list-item">
                   <div>
@@ -314,7 +314,7 @@
           <div class="p2-grid-2">
             <div class="p2-card">
               <h3>🌐 ONDC Hyperlocal &amp; D2C Discovery</h3>
-              <p style="font-size:0.79rem; color:var(--text-secondary);">Unbundled open-network sellers serving <strong>${escapeHtml(p1State.location || "Haridwar (249401)")}</strong> — direct local delivery &amp; transparent buyer-app finder fees.</p>
+              <p style="font-size:0.79rem; color:var(--text-secondary);">Sample sellers (not real ONDC listings) for <strong>${escapeHtml(p1State.location || "Haridwar (249401)")}</strong> — direct local delivery &amp; transparent buyer-app finder fees.</p>
               ${ONDC_SELLERS.map((s) => `
                 <div class="list-item" style="flex-direction:column; align-items:stretch; gap:6px;">
                   <div style="display:flex; justify-content:space-between; gap:8px;">
@@ -336,8 +336,8 @@
             </div>
 
             <div class="p2-card">
-              <h3>⚡ Live ONDC Beckn Protocol Payload Inspector</h3>
-              <p style="font-size:0.79rem; color:var(--text-secondary);">Kisi bhi ONDC seller par <strong>Inspect Beckn JSON</strong> dabao aur standard <code>/on_search</code> protocol response dekho.</p>
+              <h3>⚡ Sample ONDC Message Viewer</h3>
+              <p style="font-size:0.79rem; color:var(--text-secondary);">Kisi bhi seller par <strong>Inspect Beckn JSON</strong> dabao aur dekho ki <code>/on_search</code> message kaisa dikhta hai. Yeh sample hai, ONDC network se connected nahi.</p>
               <pre class="p2-code-box" id="p2BecknJson">{
   "context": {
     "domain": "ONDC:RET12",
@@ -365,7 +365,7 @@
             <div class="p2-kpi">
               <div class="p2-kpi-label">Phase 1 Store Clicks</div>
               <div class="p2-kpi-val">${clicks.length}</div>
-              <div class="p2-kpi-sub">Tracked live from Phase 1 Buy CTAs</div>
+              <div class="p2-kpi-sub">Counted from Phase 1 Buy buttons</div>
             </div>
             <div class="p2-kpi">
               <div class="p2-kpi-label">Active Price Alerts</div>
@@ -394,14 +394,14 @@
                       <span class="p2-pill-green">${cnt} click${cnt === 1 ? "" : "s"} (${((COMMISSION_RATES[plat] || 0.05) * 100).toFixed(1)}% rate)</span>
                     </div>
                   `).join("")
-                : `<p style="font-size:0.82rem; color:var(--text-muted);">No outbound Buy clicks recorded yet in this session. Click any <strong>Buy on Store ↗</strong> button in Phase 1 to see live attribution here.</p>`}
+                : `<p style="font-size:0.82rem; color:var(--text-muted);">No outbound Buy clicks recorded yet in this session. Click any <strong>Buy on Store ↗</strong> button in Phase 1 to see it counted here.</p>`}
             </div>
 
             <div class="p2-card">
-              <h3>📤 Investor Telemetry Snapshot (Amrita TBI Review Ready)</h3>
-              <p style="font-size:0.8rem; color:var(--text-secondary);">Phase 1 ke live searches, outbound clicks, cart adds aur alerts ka DPDP-compliant local telemetry snapshot:</p>
+              <h3>📤 Session Summary</h3>
+              <p style="font-size:0.8rem; color:var(--text-secondary);">Is browser ke searches, clicks, cart aur alerts ka summary:</p>
               <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                <button type="button" class="btn-primary" id="btnCopyTelemetry" style="flex:none;">📋 Copy Telemetry Summary for WhatsApp</button>
+                <button type="button" class="btn-primary" id="btnCopyTelemetry" style="flex:none;">📋 Copy Summary for WhatsApp</button>
                 <button type="button" class="btn-ghost" id="btnShowTelemetryJson">🔍 View JSON Snapshot</button>
               </div>
               <pre class="p2-code-box" id="p2TelemetryJson" style="display:none;"></pre>
@@ -446,7 +446,7 @@
       const testBtn = document.getElementById("btnTestAffLink");
       if (testBtn) {
         testBtn.addEventListener("click", () => {
-          showP2Toast("✓ Verified: Amazon, Flipkart & Cuelinks deep-link wrappers active");
+          showP2Toast("✓ Amazon, Flipkart & Cuelinks link formats are set");
         });
       }
 
@@ -492,7 +492,7 @@
           const box = document.getElementById("p2TelemetryJson");
           const snapshot = {
             app: "ShopSathi",
-            phase: "Phase 2 Telemetry Snapshot",
+            phase: "Phase 2 Session Summary",
             generatedAt: new Date().toISOString(),
             location: p1State.location,
             metrics: {
@@ -512,9 +512,9 @@
       const copyTelBtn = document.getElementById("btnCopyTelemetry");
       if (copyTelBtn) {
         copyTelBtn.addEventListener("click", () => {
-          const txt = "📊 *ShopSathi Live Telemetry* (" + p1State.location + ")\n• Outbound Store Clicks: " + clicks.length + "\n• Active Price Alerts: " + (p1State.alerts || []).length + "\n• Multi-Store Cart Items: " + (p1State.cart || []).length + "\n• Est. Session Commission: ₹" + Math.round(estRevenue);
+          const txt = "📊 *ShopSathi Demo Summary* (" + p1State.location + ")\n• Outbound Store Clicks: " + clicks.length + "\n• Active Price Alerts: " + (p1State.alerts || []).length + "\n• Multi-Store Cart Items: " + (p1State.cart || []).length + "\n• Est. Session Commission: ₹" + Math.round(estRevenue);
           if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
-          showP2Toast("📋 Telemetry summary copied for WhatsApp!");
+          showP2Toast("📋 Summary copied for WhatsApp!");
         });
       }
     }

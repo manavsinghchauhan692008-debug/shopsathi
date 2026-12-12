@@ -4,15 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#4f46e5" />
-  <meta name="description" content="ShopSathi — Compare net prices, delivery dates, return safety, and AI TOPSIS scores across Myntra, Flipkart, Amazon, Ajio, Shopsy & ONDC." />
+  <meta name="description" content="ShopSathi — Compare net prices, delivery dates, return safety, and TOPSIS scores in a demo catalog modelled on Myntra, Flipkart, Amazon, Ajio, Shopsy & ONDC." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="ShopSathi — Cross-Platform AI Shopping Assistant" />
-  <meta property="og:description" content="Compare true bank-adjusted net prices, delivery dates, return policies, and 5-Axis TOPSIS scores across Myntra, Flipkart, Amazon, Ajio, Shopsy & ONDC." />
+  <meta property="og:title" content="ShopSathi — Hinglish Shopping Assistant (Demo)" />
+  <meta property="og:description" content="Demo on sample data: compare prices after card offers, delivery dates, return policies and TOPSIS scores." />
   <meta property="og:url" content="https://manavsinghchauhan692008-debug.github.io/shopsathi/" />
   <meta property="og:image" content="https://manavsinghchauhan692008-debug.github.io/shopsathi/assets/icon-512.png" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ea580c'/%3E%3Cstop offset='55%25' stop-color='%23ec4899'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='36' fill='white'%3ES%3C/text%3E%3C/svg%3E" />
-  <title>ShopSathi — Cross-Platform AI Shopping Assistant</title>
+  <title>ShopSathi — Hinglish Shopping Assistant (Demo)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -27,7 +27,7 @@
       <div class="brand">
         <div class="brand-dot">S</div>
         <span>ShopSathi</span>
-        <span class="brand-tag">AI v2.6</span>
+        <span class="brand-tag">v2.6</span>
       </div>
       <button type="button" class="loc-pill" id="btnEditLocation" title="Click to change delivery city or pincode">
         📍 <span id="headerLocation">Haridwar (249401)</span>
@@ -52,7 +52,7 @@
 
       <div class="more-menu" id="moreMenu">
         <button type="button" class="menu-item" id="btnWaDemo">💬 WhatsApp Companion Bot</button>
-        <button type="button" class="menu-item" id="btnGiftFinder">🎁 AI Gift Finder</button>
+        <button type="button" class="menu-item" id="btnGiftFinder">🎁 Gift Finder</button>
         <button type="button" class="menu-item" id="btnVisualSearchMenu">📷 Search by Photo</button>
         <button type="button" class="menu-item" id="btnShareLink">🔗 Share Link to Compare</button>
         <button type="button" class="menu-item" id="btnSizeGuide">📏 Smart Size Guide</button>
@@ -65,18 +65,17 @@
   <div class="value-strip">
     <div class="hero-left">
       <div class="hero-eyebrow">
-        <span class="hero-live-dot"></span>
-        <span>LIVE ACROSS MYNTRA · FLIPKART · AMAZON · AJIO · SHOPSY · ONDC</span>
+        <span>DEMO ON SAMPLE DATA · MYNTRA · FLIPKART · AMAZON · AJIO · SHOPSY · ONDC</span>
       </div>
       <div class="hero-title-row">
         <h1 class="hero-tagline">Ek Chat, Saare Stores, Asli Daam.</h1>
       </div>
       <div class="telemetry-pills">
         <div class="savings-anchor" id="savingsAnchor">
-          ✓ Comparing 6 Indian stores · <strong>Save up to ₹950</strong> with verified net pricing
+          ✓ Comparing 6 stores · <strong>Save up to ₹950</strong> on sample prices
         </div>
         <button type="button" class="pareto-pill-strip" id="btnParetoQuick" title="Click to open interactive Pareto Deal Map">
-          💎 <span id="paretoCountLabel">0 Pareto Optimal</span> · TOPSIS + EWMA Live
+          💎 <span id="paretoCountLabel">0 Pareto Optimal</span> · TOPSIS ranking
         </button>
       </div>
     </div>
@@ -102,12 +101,12 @@
 
   <!-- Split Workspace -->
   <main class="workspace">
-    <!-- Left: Hinglish / English + Voice + Photo AI Assistant -->
-    <section class="chat-panel" aria-label="AI Shopping Assistant Chat">
+    <!-- Left: Hinglish / English + Voice + Photo Assistant -->
+    <section class="chat-panel" aria-label="Shopping Assistant Chat">
       <div class="chat-header">
-        <h2>AI Shopping Assistant</h2>
+        <h2>Shopping Assistant</h2>
         <div style="display:flex; align-items:center; gap:6px;">
-          <span class="status-dot">6 Stores Live</span>
+          <span class="status-dot">Sample data</span>
           <button type="button" class="reset-pill-btn" id="btnResetChat" title="Reset chat and filters">↺ Reset</button>
           <button type="button" class="reset-pill-btn" id="btnCollapseChat" title="Collapse chat for 4-col Focus Grid">◀ Focus</button>
         </div>
@@ -199,7 +198,7 @@
             <button type="button" class="view-btn" id="btnViewList" title="Compact Comparison List View">☰</button>
           </div>
           <button class="nav-btn" id="btnFocusGrid" type="button" title="Toggle 4-Column Full-Width Focus Grid">⛶ Focus Grid</button>
-          <button class="nav-btn" id="btnDealRadar" type="button" title="Show only verified 60-day lowest price drops">🔥 Verified Lows</button>
+          <button class="nav-btn" id="btnDealRadar" type="button" title="Show only products near their 60-day low">🔥 60-Day Lows</button>
           <button class="nav-btn" id="btnSavedOnly" type="button" title="Show only your saved wishlist items">♡ Saved <span class="badge-count" id="savedCount">0</span></button>
           <button class="btn-navy" id="btnCompareTop3" type="button">Compare Top 3</button>
           <button class="nav-btn" id="btnToggleFilters" type="button">⚙️ Filters &amp; Weights</button>
@@ -306,8 +305,8 @@
       </div>
 
       <div class="trust-footer-strip">
-        <span>⚡ 7-Algorithm Intelligence Engine</span>
-        <span>🛡️ DPDP Act 2023 Local-Only</span>
+        <span>🧪 Demo on sample data, not live store prices</span>
+        <span>🛡️ Your data stays in this browser</span>
         <span>✓ Zero Dark Patterns</span>
       </div>
     </section>
@@ -370,7 +369,7 @@
   <div class="modal-backdrop" id="giftModal">
     <div class="modal" style="max-width:560px;">
       <div class="modal-head">
-        <h3>🎁 Guided AI Gift Finder</h3>
+        <h3>🎁 Guided Gift Finder</h3>
         <button class="close-btn" data-close="giftModal">&times;</button>
       </div>
       <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:12px;">
@@ -597,7 +596,7 @@
     <div class="modal cmd-modal">
       <div class="cmd-input-row">
         <span style="font-size:1.05rem; color:var(--indigo);">⌘</span>
-        <input type="text" id="cmdPaletteInput" placeholder="Search products, categories, AI queries, or commands..." autocomplete="off" />
+        <input type="text" id="cmdPaletteInput" placeholder="Search products, categories, or commands..." autocomplete="off" />
         <button type="button" class="close-btn" data-close="cmdPaletteModal" style="font-size:1.25rem;">&times;</button>
       </div>
       <div class="cmd-list" id="cmdPaletteList"></div>

@@ -1,6 +1,6 @@
 {
   "id": "./",
-  "name": "ShopSathi \u2014 Cross-Platform AI Shopping Assistant",
+  "name": "ShopSathi \u2014 Hinglish Shopping Assistant (Demo)",
   "short_name": "ShopSathi",
   "start_url": "./",
   "scope": "./",
@@ -11,7 +11,7 @@
     "shopping",
     "lifestyle"
   ],
-  "description": "Compare and discover products across Myntra, Flipkart, Amazon, Ajio, Shopsy, and ONDC in one chat.",
+  "description": "Demo shopping assistant on a sample catalog modelled on Myntra, Flipkart, Amazon, Ajio, Shopsy, and ONDC.",
   "icons": [
     {
       "src": "./assets/icon-192.png",
