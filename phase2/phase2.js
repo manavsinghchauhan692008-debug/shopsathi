@@ -313,7 +313,7 @@
         <div class="p2-panel ${cfg.activeSubTab === "ondc" ? "active" : ""}" data-panel="ondc">
           <div class="p2-grid-2">
             <div class="p2-card">
-              <h3>🌐 ONDC Hyperlocal &amp; D2C Discovery <span class="p2-pill-green">Beckn v1.2 Ready</span></h3>
+              <h3>🌐 ONDC Hyperlocal &amp; D2C Discovery</h3>
               <p style="font-size:0.79rem; color:var(--text-secondary);">Unbundled open-network sellers serving <strong>${escapeHtml(p1State.location || "Haridwar (249401)")}</strong> — direct local delivery &amp; transparent buyer-app finder fees.</p>
               ${ONDC_SELLERS.map((s) => `
                 <div class="list-item" style="flex-direction:column; align-items:stretch; gap:6px;">
