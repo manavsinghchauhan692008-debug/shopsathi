@@ -321,7 +321,8 @@ body.in-phase2 .mobile-bottom-dock, body.in-phase2 .compare-bar { display: none;
 .wa-input-row { display: flex; gap: 8px; padding: 12px 14px 14px; }
 
 @media (min-width: 1200px) {
-  .category-pills-bar { flex-wrap: nowrap; white-space: nowrap; }
+  .category-pills-bar { column-gap: 0; }
+  .cat-pill { padding-inline: 8px; }
 }
 
 @media (max-width: 980px) {
