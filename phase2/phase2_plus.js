@@ -1,19 +1,15 @@
-// ShopSathi Phase 2+ — Imperative Scale & Retention Modules (public/phase2/phase2_plus.js)
-// Adds 3 high-impact Indian shopping modules cleanly separated from Phase 1:
-// 5. Smart Card & No-Cost EMI Reality Optimizer (Catalog-connected)
-// 6. Campus & Family Group-Buy + Fair UPI Split Calculator
-// 7. Post-Purchase Return Countdown & Warranty Vault (saved in this browser)
+// ShopSathi Phase 2: card and EMI cost, group order split, return tracker
 
 (function () {
   const VAULT_KEY = "shopsathi_phase2_vault_v1";
   const GROUP_KEY = "shopsathi_phase2_groupbuy_v1";
 
   const CARD_RULES = [
-    { id: "hdfc", name: "HDFC Credit/Debit Card", storeBonus: ["Flipkart", "Myntra", "Ajio"], pct: 0.10, maxOff: 1500, minSpend: 1500 },
-    { id: "icici_apay", name: "Amazon Pay ICICI Card", storeBonus: ["Amazon"], pct: 0.05, maxOff: 2500, minSpend: 0 },
-    { id: "axis_fk", name: "Flipkart Axis Bank Card", storeBonus: ["Flipkart", "Myntra", "Shopsy"], pct: 0.05, maxOff: 2500, minSpend: 0 },
-    { id: "sbi", name: "SBI Credit Card (Festive)", storeBonus: ["Amazon", "Flipkart"], pct: 0.10, maxOff: 1250, minSpend: 2000 },
-    { id: "upi", name: "BHIM / RuPay UPI Instant", storeBonus: ["Amazon", "Flipkart", "Myntra", "Ajio", "Shopsy", "ONDC"], pct: 0.05, maxOff: 150, minSpend: 500 }
+    { id: "hdfc", name: "HDFC card", storeBonus: ["Flipkart", "Myntra", "Ajio"], pct: 0.10, maxOff: 1500, minSpend: 1500 },
+    { id: "icici_apay", name: "Amazon Pay ICICI card", storeBonus: ["Amazon"], pct: 0.05, maxOff: 2500, minSpend: 0 },
+    { id: "axis_fk", name: "Flipkart Axis card", storeBonus: ["Flipkart", "Myntra", "Shopsy"], pct: 0.05, maxOff: 2500, minSpend: 0 },
+    { id: "sbi", name: "SBI card", storeBonus: ["Amazon", "Flipkart"], pct: 0.10, maxOff: 1250, minSpend: 2000 },
+    { id: "upi", name: "UPI", storeBonus: ["Amazon", "Flipkart", "Myntra", "Ajio", "Shopsy", "ONDC"], pct: 0.05, maxOff: 150, minSpend: 500 }
   ];
 
   function escapeHtml(str) {
@@ -39,8 +35,10 @@
 
   function toast(msg) {
     const el = document.getElementById("toast");
-    if (!el) return;
-    el.textContent = msg;
+    const msgEl = document.getElementById("toastMsg");
+    if (!el || !msgEl) return;
+    msgEl.textContent = msg;
+    document.getElementById("toastUndoBtn").style.display = "none";
     el.classList.add("show");
     clearTimeout(el._timer);
     el._timer = setTimeout(() => el.classList.remove("show"), 2600);
@@ -54,53 +52,46 @@
     return Date.now();
   }
 
-  // =========================================================
-  // MODULE 5: SMART CARD & NO-COST EMI REALITY OPTIMIZER
-  // =========================================================
+  // Card and EMI cost
   function renderCardEmiPanel() {
     const catalog = (window.SHOPSATHI_CATALOG || []).filter((p) => !p.isSponsored);
     return `
       <div class="p2-grid-2">
         <div class="p2-card">
-          <h3>💳 Smart Card &amp; No-Cost EMI Optimizer <span class="p2-pill-green">Zero Hidden Math</span></h3>
-          <p style="font-size:0.79rem; color:var(--text-secondary);">Catalog se koi bhi phone/laptop/product chuno ya custom price daalo — ShopSathi best card combo aur No-Cost EMI ke hidden processing fee + 18% GST calculate karega.</p>
+          <h3>Which card costs least?</h3>
+          <p>Product chuniye ya price likhiye. ShopSathi sabse sasta card batayega, aur "no-cost EMI" mein chhupe hue charge bhi dikhayega.</p>
           <div class="p2-form-row">
-            <label for="p2OptCatalogPick">Quick-Fill from ShopSathi Catalog (Optional)</label>
+            <label for="p2OptCatalogPick">Fill the price from a product</label>
             <select id="p2OptCatalogPick" class="select-input">
-              <option value="">-- Enter Custom Price Below --</option>
-              ${catalog.map((p) => `<option value="${p.basePrice}">${escapeHtml(p.brand)} — ${escapeHtml(p.title.slice(0, 40))} (₹${p.basePrice.toLocaleString("en-IN")})</option>`).join("")}
+              <option value="">I will type the price</option>
+              ${catalog.map((p) => `<option value="${p.basePrice}">${escapeHtml(p.title.slice(0, 44))}, ₹${p.basePrice.toLocaleString("en-IN")}</option>`).join("")}
             </select>
           </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="p2-fields">
             <div class="p2-form-row">
-              <label for="p2OptPrice">Product Price (₹)</label>
+              <label for="p2OptPrice">Price (₹)</label>
               <input type="number" id="p2OptPrice" class="text-input" value="16499" min="200" max="200000" step="100" />
             </div>
             <div class="p2-form-row">
-              <label for="p2OptTenure">No-Cost EMI Tenure</label>
+              <label for="p2OptTenure">Pay in</label>
               <select id="p2OptTenure" class="select-input">
-                <option value="0">Full Payment (No EMI)</option>
-                <option value="3" selected>3 Months No-Cost EMI</option>
-                <option value="6">6 Months No-Cost EMI</option>
-                <option value="9">9 Months No-Cost EMI</option>
+                <option value="0">Full payment</option>
+                <option value="3" selected>3-month EMI</option>
+                <option value="6">6-month EMI</option>
+                <option value="9">9-month EMI</option>
               </select>
             </div>
           </div>
           <div class="p2-form-row">
-            <label>Select Cards / UPI You Own:</label>
-            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:4px;" id="p2CardCheckboxes">
-              ${CARD_RULES.map((c, idx) => `
-                <label style="font-size:0.75rem; background:var(--surface-soft); padding:6px 10px; border-radius:8px; border:1px solid var(--border); display:inline-flex; align-items:center; gap:6px; cursor:pointer; color:var(--navy);">
-                  <input type="checkbox" value="${c.id}" ${idx < 3 || c.id === "upi" ? "checked" : ""} /> ${c.name}
-                </label>
-              `).join("")}
+            <div class="p2-field-label">Cards you have</div>
+            <div class="p2-checks" id="p2CardCheckboxes">
+              ${CARD_RULES.map((c, idx) => `<label><input type="checkbox" value="${c.id}" ${idx < 3 || c.id === "upi" ? "checked" : ""} /> ${c.name}</label>`).join("")}
             </div>
           </div>
-          <button type="button" class="btn-primary" id="btnRunCardOpt">Calculate Winning Card &amp; True EMI Cost</button>
+          <button type="button" class="btn-primary" id="btnRunCardOpt">Compare cards</button>
         </div>
-
         <div class="p2-card">
-          <h3>🏆 Ranked Payment Verdict &amp; EMI Reality Check</h3>
+          <h3>Result</h3>
           <div id="p2CardOptResult"></div>
         </div>
       </div>
@@ -114,7 +105,7 @@
     const out = root.querySelector("#p2CardOptResult");
 
     if (!selectedIds.length) {
-      out.innerHTML = `<p style="font-size:0.82rem; color:var(--text-muted);">Kam se kam ek card ya UPI select karo.</p>`;
+      out.innerHTML = `<p class="empty">Kam se kam ek card ya UPI chuniye.</p>`;
       return;
     }
 
@@ -130,7 +121,7 @@
         stores: rule.storeBonus.join(", "),
         discount,
         net,
-        note: eligible ? `${Math.round(rule.pct * 100)}% off (cap ₹${rule.maxOff.toLocaleString("en-IN")})` : `Needs min ₹${rule.minSpend.toLocaleString("en-IN")} cart`
+        note: eligible ? `${Math.round(rule.pct * 100)}% off, up to ₹${rule.maxOff.toLocaleString("en-IN")}` : `needs ₹${rule.minSpend.toLocaleString("en-IN")} or more`
       });
     });
 
@@ -145,38 +136,29 @@
       const hiddenTotal = procFeeWithGst + gstOnInterest;
       const monthlyEmi = Math.round((best.net + hiddenTotal) / months);
       emiHtml = `
-        <div class="info-box" style="margin-top:10px; background:var(--amber-soft); border-color:rgba(217,119,6,0.35); font-size:0.78rem;">
-          <strong style="color:var(--amber);">⚠️ No-Cost EMI Reality Check (${months} Months):</strong><br/>
-          Bank Processing Fee + 18% GST: <strong>₹${procFeeWithGst}</strong> · 18% GST on Interest: <strong>~₹${gstOnInterest.toLocaleString("en-IN")}</strong><br/>
-          <strong>Hidden Extra Cost: ₹${hiddenTotal.toLocaleString("en-IN")}</strong> · Effective Monthly Outflow: <strong>~₹${monthlyEmi.toLocaleString("en-IN")}/mo</strong> (Total ₹${(best.net + hiddenTotal).toLocaleString("en-IN")})
+        <div class="p2-note warn">
+          <strong>The EMI is not really free.</strong>
+          <p>Processing fee with GST ₹${procFeeWithGst}, and GST on the interest about ₹${gstOnInterest.toLocaleString("en-IN")}. That is <strong>₹${hiddenTotal.toLocaleString("en-IN")} extra</strong>, so you pay about ₹${monthlyEmi.toLocaleString("en-IN")} a month for ${months} months (₹${(best.net + hiddenTotal).toLocaleString("en-IN")} in all).</p>
         </div>
       `;
     }
 
     out.innerHTML = `
-      <div class="info-box" style="background:var(--trust-soft); border-color:rgba(5,150,105,0.35); margin-bottom:10px; font-size:0.81rem;">
-        <strong style="color:var(--trust);">🥇 Winner: ${best.card}</strong><br/>
-        Best Net Price: <strong>₹${best.net.toLocaleString("en-IN")}</strong> (Saves <strong>₹${best.discount.toLocaleString("en-IN")}</strong> on ${best.stores})
+      <div class="p2-note good">
+        <strong>${best.card}: ₹${best.net.toLocaleString("en-IN")}</strong>
+        <p>Saves ₹${best.discount.toLocaleString("en-IN")} on ${best.stores}.</p>
       </div>
-      ${combos.map((c, idx) => `
+      ${emiHtml}
+      ${combos.map((c) => `
         <div class="list-item">
-          <div>
-            <strong>${idx === 0 ? "🏆 " : ""}${c.card}</strong>
-            <div style="font-size:0.73rem; color:var(--text-muted);">${c.stores} · ${c.note}</div>
-          </div>
-          <div style="text-align:right;">
-            <strong style="color:${idx === 0 ? "var(--trust)" : "var(--navy)"};">₹${c.net.toLocaleString("en-IN")}</strong>
-            <div style="font-size:0.7rem; color:var(--trust);">-₹${c.discount.toLocaleString("en-IN")}</div>
-          </div>
+          <div><strong>${c.card}</strong><p class="muted">${c.stores}. ${c.note}</p></div>
+          <div class="p2-amount"><strong>₹${c.net.toLocaleString("en-IN")}</strong><p class="muted">₹${c.discount.toLocaleString("en-IN")} off</p></div>
         </div>
       `).join("")}
-      ${emiHtml}
     `;
   }
 
-  // =========================================================
-  // MODULE 6: CAMPUS & FAMILY GROUP-BUY + FAIR UPI SPLITTER
-  // =========================================================
+  // Group order split
   function getDefaultGroupItems() {
     return [
       { id: "g1", member: "Manav", item: "White Sneakers (Flipkart)", price: 1199 },
@@ -189,22 +171,21 @@
     return `
       <div class="p2-grid-2">
         <div class="p2-card">
-          <h3>🤝 Campus Hostel / Family Group-Buy Pool <span class="p2-pill-green">Viral Campus Loop</span></h3>
-          <p style="font-size:0.79rem; color:var(--text-secondary);">Hostel friends ke chhote orders club karke <strong>₹2,500+ HDFC 10% Card Discount</strong> aur <strong>Free Shipping</strong> unlock karo — ShopSathi har member ka fair UPI split calculate kar dega.</p>
-          <div style="display:grid; grid-template-columns:1fr 1.4fr 0.9fr; gap:8px;">
-            <input type="text" id="p2GrpMember" class="text-input" placeholder="Friend Name (e.g. Kabir)" />
-            <input type="text" id="p2GrpItem" class="text-input" placeholder="Item (e.g. Polo T-Shirt)" />
-            <input type="number" id="p2GrpPrice" class="text-input" placeholder="₹ Price" min="50" />
+          <h3>Order together with friends</h3>
+          <p>Hostel ke dost apne chhote order ek saath karein to ₹2,500 par 10% card discount mil sakta hai. ShopSathi har ek ka hissa nikaal deta hai.</p>
+          <div class="p2-fields">
+            <div class="p2-form-row"><label for="p2GrpMember">Name</label><input type="text" id="p2GrpMember" class="text-input" placeholder="Kabir" /></div>
+            <div class="p2-form-row"><label for="p2GrpItem">Product</label><input type="text" id="p2GrpItem" class="text-input" placeholder="Polo T-shirt" /></div>
+            <div class="p2-form-row"><label for="p2GrpPrice">Price (₹)</label><input type="number" id="p2GrpPrice" class="text-input" placeholder="499" min="50" /></div>
           </div>
-          <div style="display:flex; gap:8px;">
-            <button type="button" class="btn-primary" id="btnAddGroupItem">+ Add Friend's Item</button>
-            <button type="button" class="btn-ghost" id="btnResetGroup">Reset Sample</button>
+          <div class="item-actions">
+            <button type="button" class="btn-primary" id="btnAddGroupItem">Add</button>
+            <button type="button" class="btn-ghost" id="btnResetGroup">Back to the sample</button>
           </div>
-          <div id="p2GroupList" style="margin-top:6px;"></div>
+          <div id="p2GroupList"></div>
         </div>
-
         <div class="p2-card">
-          <h3>💸 Fair Proportional UPI Split Summary</h3>
+          <h3>Who pays how much</h3>
           <div id="p2GroupSummary"></div>
         </div>
       </div>
@@ -226,11 +207,8 @@
 
     listBox.innerHTML = items.map((x) => `
       <div class="list-item">
-        <div>
-          <strong>${escapeHtml(x.member)}</strong> — ${escapeHtml(x.item)}
-          <div style="font-size:0.73rem; color:var(--text-muted);">Base Price: ₹${(x.price || 0).toLocaleString("en-IN")}</div>
-        </div>
-        <button type="button" class="btn-ghost js-del-grp" data-id="${escapeHtml(x.id)}" style="color:var(--rose); padding:4px 9px;">Remove</button>
+        <div><strong>${escapeHtml(x.member)}</strong><p class="muted">${escapeHtml(x.item)}, ₹${(x.price || 0).toLocaleString("en-IN")}</p></div>
+        <button type="button" class="btn-ghost danger js-del-grp" data-id="${escapeHtml(x.id)}">Remove</button>
       </div>
     `).join("");
 
@@ -242,50 +220,39 @@
     });
 
     sumBox.innerHTML = `
-      <div class="info-box" style="background:${unlockedBankOffer ? "var(--trust-soft)" : "var(--amber-soft)"}; border-color:${unlockedBankOffer ? "rgba(5,150,105,0.35)" : "rgba(217,119,6,0.35)"}; margin-bottom:10px; font-size:0.8rem;">
+      <div class="p2-note ${unlockedBankOffer ? "good" : ""}">
         ${unlockedBankOffer
-          ? `<strong style="color:var(--trust);">🎉 ₹2,500+ Bank Offer Unlocked!</strong> Saving <strong>₹${bankDiscount.toLocaleString("en-IN")}</strong> (10% card off) + ~₹${shippingSaved} shipping saved.`
-          : `<strong style="color:var(--amber);">Add ₹${Math.max(0, 2500 - subtotal).toLocaleString("en-IN")} more</strong> to unlock 10% HDFC Bank Group Discount (Free Shipping ${unlockedFreeShip ? "already unlocked ✓" : "at ₹500"}).`}
-        <div style="height:7px; background:var(--border); border-radius:999px; overflow:hidden; margin-top:8px;">
-          <div style="width:${progressPct}%; height:100%; background:${unlockedBankOffer ? "var(--trust)" : "var(--amber)"}; transition:width 0.25s ease;"></div>
-        </div>
+          ? `<strong>10% card discount applies: ₹${bankDiscount.toLocaleString("en-IN")} off.</strong> One delivery also saves about ₹${shippingSaved}.`
+          : `<strong>Add ₹${Math.max(0, 2500 - subtotal).toLocaleString("en-IN")} more</strong> to get the 10% card discount. Free delivery ${unlockedFreeShip ? "already applies" : "starts at ₹500"}.`}
+        <div class="bar"><div style="width:${progressPct}%;"></div></div>
       </div>
-      <div style="font-size:0.82rem; margin-bottom:10px;">
-        Pool Subtotal: <strong>₹${subtotal.toLocaleString("en-IN")}</strong> · Group Discount: <strong style="color:var(--trust);">-₹${bankDiscount.toLocaleString("en-IN")}</strong> · <strong>Net Payable: ₹${finalTotal.toLocaleString("en-IN")}</strong>
-      </div>
+      <p>₹${subtotal.toLocaleString("en-IN")} minus ₹${bankDiscount.toLocaleString("en-IN")} discount. <strong>Total to pay: ₹${finalTotal.toLocaleString("en-IN")}</strong></p>
       ${splits.map((s) => `
         <div class="list-item">
-          <div><strong>${escapeHtml(s.member)}</strong> <span style="font-size:0.74rem; color:var(--text-muted);">(${escapeHtml(s.item)})</span></div>
-          <div style="text-align:right;">
-            <strong style="color:var(--navy);">Pay ₹${s.memberPay.toLocaleString("en-IN")}</strong>
-            <div style="font-size:0.7rem; color:var(--trust);">Saved ₹${s.memberDisc.toLocaleString("en-IN")}</div>
-          </div>
+          <div><strong>${escapeHtml(s.member)}</strong><p class="muted">${escapeHtml(s.item)}</p></div>
+          <div class="p2-amount"><strong>₹${s.memberPay.toLocaleString("en-IN")}</strong><p class="muted">₹${s.memberDisc.toLocaleString("en-IN")} off</p></div>
         </div>
       `).join("")}
-      <button type="button" class="nav-btn wa-accent" id="btnCopyGroupWa" style="width:100%; justify-content:center; margin-top:8px;">
-        📤 Copy Fair UPI Split Bill for Hostel WhatsApp Group
-      </button>
+      <div class="modal-foot"><button type="button" class="btn-ghost" id="btnCopyGroupWa">Copy for WhatsApp</button></div>
     `;
 
     const copyBtn = root.querySelector("#btnCopyGroupWa");
     if (copyBtn) {
       copyBtn.addEventListener("click", () => {
-        const txt = "🤝 *ShopSathi Group-Buy UPI Split* (Total ₹" + finalTotal + ", Saved ₹" + bankDiscount + "):\n" +
-          splits.map((s) => `• ${s.member}: ₹${s.memberPay} (was ₹${s.price}, saved ₹${s.memberDisc})`).join("\n") +
-          "\n\nPlease UPI kar dena checkout ke liye!";
+        const txt = "*ShopSathi group order*, total ₹" + finalTotal + " (saved ₹" + bankDiscount + ")\n" +
+          splits.map((s) => `${s.member}: ₹${s.memberPay} (was ₹${s.price})`).join("\n") +
+          "\n\nApna hissa UPI kar dena.";
         if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
-        toast("📤 Group-Buy UPI split copied for WhatsApp!");
+        toast("Split copied for WhatsApp");
       });
     }
   }
 
-  // =========================================================
-  // MODULE 7: POST-PURCHASE RETURN COUNTDOWN & WARRANTY VAULT
-  // =========================================================
+  // Return tracker
   function getDefaultVault() {
     const today = new Date();
-    const d5Ago = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 5).toISOString().slice(0, 10);
-    const d2Ago = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 2).toISOString().slice(0, 10);
+    const d5Ago = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 5).toLocaleDateString("en-CA");
+    const d2Ago = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 2).toLocaleDateString("en-CA");
     return [
       { id: "v1", title: "Puma Smashic White Sneakers", platform: "Flipkart", price: 1499, buyDate: d5Ago, returnDays: 7, warrantyMonths: 3, status: "active" },
       { id: "v2", title: "House of Pataudi Cotton Kurta", platform: "Myntra", price: 999, buyDate: d2Ago, returnDays: 14, warrantyMonths: 0, status: "active" }
@@ -296,57 +263,49 @@
     return `
       <div class="p2-grid-2">
         <div class="p2-card">
-          <h3>🧾 Log Purchase for Return &amp; Warranty Shield <span class="p2-pill-green">Saved in this browser</span></h3>
-          <p style="font-size:0.79rem; color:var(--text-secondary);">Order place karne ke baad yahan (ya Phase 1 Forecast modal se) log karo — ShopSathi return deadline &amp; warranty expiry track rakhega.</p>
+          <h3>Add something you bought</h3>
+          <p>Return ki aakhri tareekh aur warranty yahan yaad rahegi. Sab isi browser mein save hota hai.</p>
           <div class="p2-form-row">
-            <label for="p2VaultTitle">Product Name</label>
-            <input type="text" id="p2VaultTitle" class="text-input" placeholder="e.g. Boat Airdopes / Nike Shoes" />
+            <label for="p2VaultTitle">Product</label>
+            <input type="text" id="p2VaultTitle" class="text-input" placeholder="Running shoes" />
           </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="p2-fields">
             <div class="p2-form-row">
               <label for="p2VaultPlatform">Store</label>
               <select id="p2VaultPlatform" class="select-input">
-                <option value="Amazon">Amazon</option>
-                <option value="Flipkart">Flipkart</option>
-                <option value="Myntra">Myntra</option>
-                <option value="Ajio">Ajio</option>
-                <option value="Meesho">Meesho</option>
-                <option value="ONDC">ONDC</option>
+                ${["Amazon", "Flipkart", "Myntra", "Ajio", "Shopsy", "ONDC", "Other"].map((x) => `<option>${x}</option>`).join("")}
               </select>
             </div>
             <div class="p2-form-row">
-              <label for="p2VaultPrice">Paid Price (₹)</label>
+              <label for="p2VaultPrice">Price (₹)</label>
               <input type="number" id="p2VaultPrice" class="text-input" value="1299" min="50" />
             </div>
-          </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
             <div class="p2-form-row">
-              <label for="p2VaultDate">Delivery Date</label>
-              <input type="date" id="p2VaultDate" class="text-input" value="${new Date().toISOString().slice(0, 10)}" />
+              <label for="p2VaultDate">Delivered on</label>
+              <input type="date" id="p2VaultDate" class="text-input" value="${new Date().toLocaleDateString("en-CA")}" />
             </div>
             <div class="p2-form-row">
-              <label for="p2VaultRet">Return Window</label>
+              <label for="p2VaultRet">Return within</label>
               <select id="p2VaultRet" class="select-input">
-                <option value="7" selected>7 Days</option>
-                <option value="10">10 Days</option>
-                <option value="14">14 Days</option>
-                <option value="30">30 Days</option>
+                <option value="7" selected>7 days</option>
+                <option value="10">10 days</option>
+                <option value="14">14 days</option>
+                <option value="30">30 days</option>
               </select>
             </div>
             <div class="p2-form-row">
               <label for="p2VaultWar">Warranty</label>
               <select id="p2VaultWar" class="select-input">
                 <option value="0">None</option>
-                <option value="6">6 Months</option>
-                <option value="12" selected>12 Months</option>
+                <option value="6">6 months</option>
+                <option value="12" selected>12 months</option>
               </select>
             </div>
           </div>
-          <button type="button" class="btn-primary" id="btnAddVaultOrder">+ Add to Return &amp; Warranty Vault</button>
+          <button type="button" class="btn-primary" id="btnAddVaultOrder">Add</button>
         </div>
-
         <div class="p2-card">
-          <h3>⏳ Active Return Countdowns &amp; Warranties</h3>
+          <h3>Your returns and warranties</h3>
           <div id="p2VaultList"></div>
         </div>
       </div>
@@ -360,7 +319,7 @@
     const todayStartMs = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
 
     if (!orders.length) {
-      listBox.innerHTML = `<p style="font-size:0.82rem; color:var(--text-muted);">No tracked orders yet. Left side se koi bhi purchase add karo.</p>`;
+      listBox.innerHTML = `<p class="empty">Abhi kuch nahi hai. Form se koi product add kijiye.</p>`;
       return;
     }
 
@@ -370,27 +329,22 @@
       const daysLeft = Math.round((deadlineMs - todayStartMs) / 86400000);
       const pillClass = o.status === "kept" ? "p2-pill-green" : daysLeft <= 2 ? "p2-pill-rose" : daysLeft <= 5 ? "p2-pill-amber" : "p2-pill-green";
       const badgeTxt = o.status === "kept"
-        ? "✓ Kept"
+        ? "Kept"
         : daysLeft < 0
-          ? "Return Expired"
-          : daysLeft <= 2
-            ? `⚠️ ${daysLeft}d left to return!`
-            : `${daysLeft}d left to return`;
+          ? "Return date is over"
+          : `${daysLeft} day${daysLeft === 1 ? "" : "s"} left to return`;
       const warText = o.warrantyMonths > 0
-        ? ` · 🛡️ ${o.warrantyMonths}m Warranty`
+        ? `, ${o.warrantyMonths}-month warranty`
         : "";
       return `
-        <div class="list-item" style="flex-direction:column; align-items:stretch; gap:6px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <strong>${escapeHtml(o.title)}</strong>
-            <span class="${pillClass}">${badgeTxt}</span>
+        <div class="list-item">
+          <div>
+            <strong>${escapeHtml(o.title)}</strong> <span class="${pillClass}">${badgeTxt}</span>
+            <p class="muted">₹${(o.price || 0).toLocaleString("en-IN")} from ${escapeHtml(o.platform)}, delivered ${escapeHtml(o.buyDate)}${warText}</p>
           </div>
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.74rem; color:var(--text-muted);">
-            <span>${escapeHtml(o.platform)} · ₹${(o.price || 0).toLocaleString("en-IN")} · Delivered ${escapeHtml(o.buyDate)}${warText}</span>
-            <div style="display:flex; gap:6px;">
-              ${o.status !== "kept" ? `<button type="button" class="btn-ghost js-keep-order" data-id="${escapeHtml(o.id)}" style="padding:3px 8px; font-size:0.71rem;">Mark Kept</button>` : ""}
-              <button type="button" class="btn-ghost js-del-vault" data-id="${escapeHtml(o.id)}" style="padding:3px 8px; font-size:0.71rem; color:var(--rose);">Delete</button>
-            </div>
+          <div class="item-actions">
+            ${o.status !== "kept" ? `<button type="button" class="btn-ghost js-keep-order" data-id="${escapeHtml(o.id)}">Keeping it</button>` : ""}
+            <button type="button" class="btn-ghost danger js-del-vault" data-id="${escapeHtml(o.id)}">Remove</button>
           </div>
         </div>
       `;
@@ -399,7 +353,7 @@
 
   function logOrder(order) {
     const list = loadJson(VAULT_KEY, getDefaultVault());
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = new Date().toLocaleDateString("en-CA");
     list.unshift({
       id: "v_" + Date.now(),
       title: order.title || "ShopSathi Item",
@@ -418,9 +372,9 @@
     if (!subnav || root.querySelector('[data-tab="cardemi"]')) return;
 
     subnav.insertAdjacentHTML("beforeend", `
-      <button type="button" class="p2-subtab ${activeSubTab === "cardemi" ? "active" : ""}" data-tab="cardemi">💳 5. Card &amp; EMI Optimizer</button>
-      <button type="button" class="p2-subtab ${activeSubTab === "groupbuy" ? "active" : ""}" data-tab="groupbuy">🤝 6. Group-Buy UPI Split</button>
-      <button type="button" class="p2-subtab ${activeSubTab === "vault" ? "active" : ""}" data-tab="vault">🧾 7. Return &amp; Warranty Vault</button>
+      <button type="button" class="p2-subtab ${activeSubTab === "cardemi" ? "active" : ""}" data-tab="cardemi">Card and EMI</button>
+      <button type="button" class="p2-subtab ${activeSubTab === "groupbuy" ? "active" : ""}" data-tab="groupbuy">Group order</button>
+      <button type="button" class="p2-subtab ${activeSubTab === "vault" ? "active" : ""}" data-tab="vault">Return tracker</button>
     `);
 
     root.insertAdjacentHTML("beforeend", `
@@ -429,7 +383,7 @@
       <div class="p2-panel ${activeSubTab === "vault" ? "active" : ""}" data-panel="vault">${renderVaultPanel()}</div>
     `);
 
-    // Init Module 5
+    // card and EMI
     computeCardEmiResults(root);
     const catPick = root.querySelector("#p2OptCatalogPick");
     if (catPick) {
@@ -443,13 +397,13 @@
     root.querySelector("#btnRunCardOpt").addEventListener("click", () => computeCardEmiResults(root));
     root.querySelector("#p2OptTenure").addEventListener("change", () => computeCardEmiResults(root));
 
-    // Init Module 6
+    // group order
     refreshGroupBuy(root);
     root.querySelector("#btnAddGroupItem").addEventListener("click", () => {
       const member = root.querySelector("#p2GrpMember").value.trim();
       const item = root.querySelector("#p2GrpItem").value.trim();
       const price = parseInt(root.querySelector("#p2GrpPrice").value, 10);
-      if (!member || !item || !price) { toast("Enter friend name, item & price"); return; }
+      if (!member || !item || !price) { toast("Please fill in name, product and price"); return; }
       const list = loadJson(GROUP_KEY, getDefaultGroupItems());
       list.push({ id: "g_" + Date.now(), member, item, price });
       saveJson(GROUP_KEY, list);
@@ -457,12 +411,12 @@
       root.querySelector("#p2GrpItem").value = "";
       root.querySelector("#p2GrpPrice").value = "";
       refreshGroupBuy(root);
-      toast("Added " + member + "'s item to Group-Buy pool");
+      toast("Added for " + member);
     });
     root.querySelector("#btnResetGroup").addEventListener("click", () => {
       saveJson(GROUP_KEY, getDefaultGroupItems());
       refreshGroupBuy(root);
-      toast("Sample hostel group-buy restored");
+      toast("Sample is back");
     });
     root.querySelector("#p2GroupList").addEventListener("click", (e) => {
       const del = e.target.closest(".js-del-grp");
@@ -472,20 +426,20 @@
       refreshGroupBuy(root);
     });
 
-    // Init Module 7
+    // return tracker
     refreshVault(root);
     root.querySelector("#btnAddVaultOrder").addEventListener("click", () => {
       const title = root.querySelector("#p2VaultTitle").value.trim();
       const platform = root.querySelector("#p2VaultPlatform").value;
       const price = parseInt(root.querySelector("#p2VaultPrice").value, 10) || 999;
-      const buyDate = root.querySelector("#p2VaultDate").value || new Date().toISOString().slice(0, 10);
+      const buyDate = root.querySelector("#p2VaultDate").value || new Date().toLocaleDateString("en-CA");
       const returnDays = parseInt(root.querySelector("#p2VaultRet").value, 10) || 7;
       const warrantyMonths = parseInt(root.querySelector("#p2VaultWar").value, 10) || 0;
-      if (!title) { toast("Enter product name first"); return; }
+      if (!title) { toast("Please type the product name"); return; }
       logOrder({ title, platform, price, buyDate, returnDays, warrantyMonths });
       root.querySelector("#p2VaultTitle").value = "";
       refreshVault(root);
-      toast("🧾 Order added to Return & Warranty Vault");
+      toast("Added to the return tracker");
     });
     root.querySelector("#p2VaultList").addEventListener("click", (e) => {
       const keep = e.target.closest(".js-keep-order");
@@ -495,7 +449,7 @@
         list = list.map((x) => x.id === keep.dataset.id ? Object.assign({}, x, { status: "kept" }) : x);
         saveJson(VAULT_KEY, list);
         refreshVault(root);
-        toast("Marked order as Kept ✓");
+        toast("Marked as kept");
       } else if (del) {
         list = list.filter((x) => x.id !== del.dataset.id);
         saveJson(VAULT_KEY, list);

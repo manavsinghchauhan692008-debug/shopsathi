@@ -1,4 +1,4 @@
-# ShopSathi (v2.6) — Hinglish Shopping Assistant (Demo)
+# ShopSathi, a Hinglish shopping assistant (demo)
 
 > **Solo project by:** Manav Singh Chauhan  
 > **Live demo (PWA):** [manavsinghchauhan692008-debug.github.io/shopsathi](https://manavsinghchauhan692008-debug.github.io/shopsathi/)  

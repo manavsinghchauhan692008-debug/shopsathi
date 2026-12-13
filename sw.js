@@ -1,4 +1,4 @@
-const CACHE_NAME = "shopsathi-v2.6.6-pwa";
+const CACHE_NAME = "shopsathi-v2.7.0-pwa";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -43,7 +43,6 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/")) return;
 
   event.respondWith(
     caches.match(event.request).then((cached) => {

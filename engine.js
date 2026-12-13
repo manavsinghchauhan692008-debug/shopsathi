@@ -359,17 +359,17 @@
 
     let verdict, tone, badgeLabel;
     if (current <= minPrice * 1.03 || zScore <= -0.8) {
-      verdict = "Strong Buy — Near 60-day low";
+      verdict = "Buy now, the price is near its 60-day low";
       tone = "good";
-      badgeLabel = "Buy Now";
+      badgeLabel = "Buy now";
     } else if (buyConfidence >= 65) {
-      verdict = "Fair price — below 60-day average";
+      verdict = "Fair price, below the 60-day average";
       tone = "neutral";
-      badgeLabel = "Good Deal";
+      badgeLabel = "Good deal";
     } else {
-      verdict = `Wait ~7d or set alert (60d low: ₹${minPrice.toLocaleString("en-IN")})`;
+      verdict = `Wait about 7 days or set an alert (60-day low was ₹${minPrice.toLocaleString("en-IN")})`;
       tone = "wait";
-      badgeLabel = "Wait / Alert";
+      badgeLabel = "Better to wait";
     }
 
     return {
@@ -414,16 +414,16 @@
         quality: (customWeights.quality / sum) * 100,
         delivery: (customWeights.delivery / sum) * 100,
         trust: (customWeights.trust / sum) * 100,
-        modeLabel: "Custom TOPSIS Weights"
+        modeLabel: "Ranked by your own weights"
       };
     }
     if (slots.urgentMode) {
-      return { preference: 24, price: 14, quality: 16, delivery: 34, trust: 12, modeLabel: "Urgent Delivery TOPSIS" };
+      return { preference: 24, price: 14, quality: 16, delivery: 34, trust: 12, modeLabel: "Ranked for fast delivery" };
     }
     if (slots.budgetMode) {
-      return { preference: 22, price: 36, quality: 18, delivery: 12, trust: 12, modeLabel: "Budget Value TOPSIS" };
+      return { preference: 22, price: 36, quality: 18, delivery: 12, trust: 12, modeLabel: "Ranked for low price" };
     }
-    return { ...DEFAULT_WEIGHTS, modeLabel: "Balanced TOPSIS" };
+    return { ...DEFAULT_WEIGHTS, modeLabel: "Balanced ranking" };
   }
 
   // --- 5. Pareto Frontier (Skyline Query) Detector ---
@@ -600,11 +600,11 @@
 
       const p = r.product;
       const reasons = [];
-      if (r.vec[0] >= 0.82) reasons.push("strong style/spec match");
-      if (r.eff <= minEff * 1.1) reasons.push("best effective price");
-      if (r.eta <= 2) reasons.push(`super-fast ${r.eta}-day delivery`);
-      else if (slots.maxDeliveryDays && r.eta <= slots.maxDeliveryDays) reasons.push(`${r.eta}-day on-time delivery`);
-      if (p.returnDays >= 10 && p.returnType === "Easy Free Return") reasons.push(`${p.returnDays}-day free return`);
+      if (r.vec[0] >= 0.82) reasons.push("close match to your search");
+      if (r.eff <= minEff * 1.1) reasons.push("among the lowest prices");
+      if (r.eta <= 2) reasons.push(`${r.eta}-day delivery`);
+      else if (slots.maxDeliveryDays && r.eta <= slots.maxDeliveryDays) reasons.push(`${r.eta}-day delivery`);
+      if (p.returnDays >= 10 && p.returnType === "Easy Free Return") reasons.push(`${p.returnDays}-day free returns`);
       if (p.trustLevel === "High") reasons.push(p.sellerBadge);
 
       const siblings = (groupPlatforms[p.groupId] || []).filter((s) => s.id !== p.id);
@@ -626,7 +626,7 @@
           delivery: Math.round(r.vec[3] * 100),
           trust: Math.round(r.vec[4] * 100)
         },
-        rationale: reasons.slice(0, 3).join(" · ") || "Balanced overall value",
+        rationale: reasons.slice(0, 3).join(", ") || "balanced on all five points",
         priceInsight: getPriceInsight(p),
         siblings
       };

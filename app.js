@@ -1,11 +1,7 @@
-// ShopSathi Interactive Frontend Controller v2.6
-// Features: TOPSIS Live Weight Sliders, Circular Match Ring, Card X-Ray Score Breakdown,
-// Interactive Algorithm Lab (Pareto SVG Scatter Plot + 0/1 Knapsack DP Bundle Builder),
-// 5-Axis SVG Comparison Radar Chart, EWMA 7-Day Price Forecast, Dark Mode, and Phase 2 Bridge.
+// ShopSathi screens: chat, product cards, filters, cart, compare and price history
 
 (function () {
   const STORAGE_KEY = "shopsathi_mvp_state_v1";
-  const THEME_KEY = "shopsathi_theme_v2";
   const catalog = window.SHOPSATHI_CATALOG || [];
   const baseUrls = window.SHOPSATHI_PLATFORM_BASE || {};
   const Engine = window.ShopSathiEngine;
@@ -33,6 +29,23 @@
   let knapsackPresetCats = null;
   let activeQuickViewId = null;
 
+  const CATEGORY_NAMES = {
+    mobile: "Phones", earbuds: "Earbuds", laptop: "Laptops", kurta: "Kurtas", sneakers: "Sneakers",
+    jeans: "Jeans", tshirt: "T-shirts", backpack: "Backpacks", watch: "Watches"
+  };
+  const CATEGORY_ONE = {
+    mobile: "phone", earbuds: "earbuds", laptop: "laptop", kurta: "kurta", sneakers: "sneakers",
+    jeans: "jeans", tshirt: "T-shirt", backpack: "backpack", watch: "watch"
+  };
+  // The five points every product is scored on
+  const SCORE_PARTS = [
+    ["preference", "Style match"],
+    ["price", "Price"],
+    ["quality", "Rating"],
+    ["delivery", "Delivery"],
+    ["trust", "Seller trust"]
+  ];
+
   const SIZE_CHARTS = {
     apparel: [
       { label: "36–38 in (Slim)", standard: "S", myntra: "S (38)", flipkart: "S", ajio: "S", fitTip: "For slim-fit ethnic kurtas (like Vastraa), consider M if you prefer relaxed shoulders." },
@@ -50,7 +63,7 @@
   };
 
   const PLATFORM_COUPONS = {
-    Myntra: [{ code: "MYNTRA100", desc: "₹100 off on orders above ₹999 (App first/festive)" }, { code: "UPI5", desc: "Extra 5% instant UPI savings" }],
+    Myntra: [{ code: "MYNTRA100", desc: "₹100 off on orders above ₹999 (first order in the app)" }, { code: "UPI5", desc: "Extra 5% instant UPI savings" }],
     Flipkart: [{ code: "FKAXIS5", desc: "5% unlimited cashback on Flipkart Axis Card" }, { code: "SUPERCOIN", desc: "Redeem SuperCoins for ₹50 extra off" }],
     Amazon: [{ code: "AMZPAY5", desc: "5% back with Amazon Pay ICICI / UPI" }, { code: "STYLE10", desc: "Up to 10% fashion & tech bank offer" }],
     Ajio: [{ code: "AJIO100", desc: "Flat ₹100 off on trend styles" }, { code: "NEW200", desc: "Extra ₹200 off for new users" }],
@@ -68,10 +81,8 @@
   const sponsoredSection = document.getElementById("sponsoredSection");
   const sponsoredGrid = document.getElementById("sponsoredGrid");
   const resultsSummary = document.getElementById("resultsSummary");
-  const savingsAnchor = document.getElementById("savingsAnchor");
   const paretoCountLabel = document.getElementById("paretoCountLabel");
   const rankingModeBadge = document.getElementById("rankingModeBadge");
-  const headerLocation = document.getElementById("headerLocation");
   const categoryPillsBar = document.getElementById("categoryPillsBar");
   const quickSearchInput = document.getElementById("quickSearchInput");
   const activeFiltersBar = document.getElementById("activeFiltersBar");
@@ -95,10 +106,7 @@
   const btnDealRadar = document.getElementById("btnDealRadar");
   const btnSavedOnly = document.getElementById("btnSavedOnly");
   const btnFocusGrid = document.getElementById("btnFocusGrid");
-  const btnCollapseChat = document.getElementById("btnCollapseChat");
   const quickBudgetBar = document.getElementById("quickBudgetBar");
-  const quickBankBar = document.getElementById("quickBankBar");
-  const btnThemeToggle = document.getElementById("btnThemeToggle");
   const toastEl = document.getElementById("toast");
   const toastMsgEl = document.getElementById("toastMsg");
   const toastUndoBtn = document.getElementById("toastUndoBtn");
@@ -128,6 +136,58 @@
     return Math.round(num || 0).toLocaleString("en-IN");
   }
 
+  function setToggle(btn, on) {
+    if (!btn) return;
+    btn.classList.toggle("active-toggle", on);
+    btn.setAttribute("aria-pressed", String(on));
+  }
+
+  function cartStatusText(totalNet, totalSave) {
+    return totalNet > state.cartBudget
+      ? `₹${formatInr(totalNet - state.cartBudget)} over budget`
+      : `₹${formatInr(state.cartBudget - totalNet)} left, saving ₹${formatInr(totalSave)} against MRP`;
+  }
+
+  function trackReturn(p) {
+    const plus = window.ShopSathiPhase2Plus;
+    if (!plus || typeof plus.logOrder !== "function") {
+      showToast("The return tracker is in Phase 2");
+      return;
+    }
+    plus.logOrder({
+      title: p.title,
+      platform: p.platform,
+      price: getNetPrice(p),
+      returnDays: p.returnDays || 7,
+      warrantyMonths: ["mobile", "earbuds", "laptop", "watch"].includes(p.category) ? 12 : 0
+    });
+    showToast("Added to the return tracker in Phase 2");
+  }
+
+  function scoreBars(sb) {
+    return SCORE_PARTS.map(([key, label]) => `
+      <div class="xray-row">
+        <span>${label}</span>
+        <div class="xray-bar-bg"><div class="xray-bar-fill" style="width:${sb[key]}%;"></div></div>
+        <span class="xray-val">${sb[key]}</span>
+      </div>
+    `).join("");
+  }
+
+  function returnText(p) {
+    return p.returnType === "Easy Free Return"
+      ? `${p.returnDays}-day free returns`
+      : `${p.returnDays}-day ${p.returnType.toLowerCase().replace("center", "centre").replace(" only", "")} only, no refund`;
+  }
+
+  function deliveryText(days) {
+    return `${days} day${days === 1 ? "" : "s"}`;
+  }
+
+  function renderPhoto(cat) {
+    return `<img class="photo" src="assets/studio/${cat}.jpg" alt="" loading="lazy" />`;
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -136,73 +196,11 @@
     return { location: "Haridwar (249401)", waPhone: "", alerts: [], cart: [], recentSearches: [], cartBudget: 3000, clicks: [] };
   }
 
-  function canUseRemoteApi() {
-    return typeof window !== "undefined" && /^https?:$/.test(window.location.protocol) && !window.location.hostname.endsWith("github.io");
-  }
-
-  function updateAlertsSyncBadge(modeText) {
-    const el = document.getElementById("alertsSyncStatus");
-    if (!el) return;
-    el.textContent = modeText;
-  }
-
-  async function refreshAlertsSyncStatus() {
-    if (!canUseRemoteApi()) {
-      updateAlertsSyncBadge("Local Vault");
-      return;
-    }
-    try {
-      const resp = await fetch("/api/alerts");
-      if (!resp.ok) return;
-      const data = await resp.json();
-      updateAlertsSyncBadge(data && data.mode === "supabase" ? "Cloud Synced · Supabase" : "Local Vault · Cloud Ready");
-    } catch (e) {
-      updateAlertsSyncBadge("Local Vault");
-    }
-  }
-
-  async function syncAlertToServer(alertItem) {
-    if (!canUseRemoteApi() || !alertItem) return;
-    try {
-      const resp = await fetch("/api/alerts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          productId: alertItem.productId,
-          targetPrice: alertItem.targetPrice,
-          waPhone: state.waPhone || ""
-        })
-      });
-      if (!resp.ok) return;
-      const data = await resp.json();
-      if (data && data.mode === "supabase" && data.alert && data.alert.id) {
-        alertItem.remoteId = data.alert.id;
-        persistState();
-        updateAlertsSyncBadge("Cloud Synced · Supabase");
-      } else {
-        updateAlertsSyncBadge("Local Vault · Cloud Ready");
-      }
-    } catch (e) {}
-  }
-
-  async function deleteAlertOnServer(alertItem) {
-    if (!canUseRemoteApi() || !alertItem || !alertItem.remoteId) return;
-    try {
-      await fetch(`/api/alerts?id=${encodeURIComponent(alertItem.remoteId)}`, { method: "DELETE" });
-    } catch (e) {}
-  }
-
   function persistState() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
     updateCounters();
   }
 
-  function popBadge(el) {
-    if (!el) return;
-    el.classList.remove("pop");
-    void el.offsetWidth;
-    el.classList.add("pop");
-  }
 
   function updateCounters() {
     alertCount.textContent = state.alerts.length;
@@ -243,17 +241,16 @@
       ? state.wishlist.filter((x) => x !== productId)
       : [productId, ...state.wishlist];
     persistState();
-    popBadge(savedCount);
     renderResults();
     if (exists) {
-      showToast("Removed from Saved Wishlist", () => {
+      showToast("Removed from saved", () => {
         if (!state.wishlist.includes(productId)) state.wishlist.unshift(productId);
         persistState();
         renderResults();
-        showToast("♥ Restored to Wishlist");
+        showToast("Saved again");
       });
     } else {
-      showToast("♥ Saved to your Wishlist");
+      showToast("Saved");
     }
   }
 
@@ -264,15 +261,12 @@
     if (existing) {
       state.alerts = state.alerts.filter((a) => a.productId !== productId);
       persistState();
-      popBadge(alertCount);
       renderResults();
-      deleteAlertOnServer(existing);
       showToast(`Alert removed for ${p.brand}`, () => {
         state.alerts.unshift(existing);
         persistState();
         renderResults();
-        syncAlertToServer(existing);
-        showToast(`🔔 Alert restored for ${p.brand}`);
+        showToast(`Alert is back for ${p.brand}`);
       });
     } else {
       const insight = Engine.getPriceInsight(p);
@@ -280,27 +274,6 @@
       const target = Math.max(299, Math.min(insight.minPrice, Math.round((net * 0.92) / 10) * 10));
       setCustomAlert(p, target);
     }
-  }
-
-  // Dark / Light Theme
-  function applyTheme(theme) {
-    document.documentElement.setAttribute("data-theme", theme);
-    if (btnThemeToggle) btnThemeToggle.textContent = theme === "dark" ? "☀️" : "🌙";
-    try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
-  }
-
-  (function initTheme() {
-    let saved = "light";
-    try { saved = localStorage.getItem(THEME_KEY) || "light"; } catch (e) {}
-    applyTheme(saved);
-  })();
-
-  if (btnThemeToggle) {
-    btnThemeToggle.addEventListener("click", () => {
-      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      applyTheme(next);
-      showToast(next === "dark" ? "🌙 Dark mode enabled" : "☀️ Light mode enabled");
-    });
   }
 
   function getBankDiscount(product) {
@@ -329,11 +302,7 @@
   function appendMessage(role, html) {
     const div = document.createElement("div");
     div.className = `msg ${role}`;
-    if (role === "bot") {
-      div.innerHTML = `<div class="msg-bot-head"><span class="msg-bot-avatar">S</span> ShopSathi</div><div>${html}</div>`;
-    } else {
-      div.innerHTML = html;
-    }
+    div.innerHTML = html;
     chatMessages.appendChild(div);
     chatMessages.scrollTop = chatMessages.scrollHeight;
     return div;
@@ -341,172 +310,28 @@
 
   function formatSlotPills(slots) {
     const pills = [];
-    if (slots.category) pills.push(`<span class="slot-pill">${escapeHtml(slots.category)}</span>`);
-    if (slots.minPrice && slots.maxPrice) pills.push(`<span class="slot-pill">₹${formatInr(slots.minPrice)}–₹${formatInr(slots.maxPrice)}</span>`);
-    else if (slots.maxPrice) pills.push(`<span class="slot-pill">≤ ₹${formatInr(slots.maxPrice)}</span>`);
-    if (slots.size) pills.push(`<span class="slot-pill">Size ${escapeHtml(slots.size)}</span>`);
-    if (slots.colors.length) pills.push(`<span class="slot-pill">${escapeHtml(slots.colors.join(", "))}</span>`);
-    if (slots.maxDeliveryDays) pills.push(`<span class="slot-pill">≤ ${slots.maxDeliveryDays}d</span>`);
-    if (slots.easyReturnOnly) pills.push(`<span class="slot-pill">Easy Return</span>`);
-    if (slots.fuzzyCorrected && slots.fuzzyCorrected.length) {
-      pills.push(`<span class="slot-pill fuzzy">✨ Typo Fixed: ${escapeHtml(slots.fuzzyCorrected.join(", "))}</span>`);
-    }
-    pills.push(`<span class="slot-pill">${escapeHtml(slots.location)}</span>`);
+    const add = (text) => pills.push(`<span class="slot-pill">${escapeHtml(text)}</span>`);
+    if (slots.category) add(CATEGORY_NAMES[slots.category] || slots.category);
+    if (slots.minPrice && slots.maxPrice) add(`₹${formatInr(slots.minPrice)} to ₹${formatInr(slots.maxPrice)}`);
+    else if (slots.maxPrice) add(`Up to ₹${formatInr(slots.maxPrice)}`);
+    if (slots.size) add(`Size ${slots.size}`);
+    if (slots.colors.length) add(slots.colors.join(", "));
+    if (slots.maxDeliveryDays) add(`Within ${slots.maxDeliveryDays} days`);
+    if (slots.easyReturnOnly) add("Free returns");
+    if (slots.fuzzyCorrected && slots.fuzzyCorrected.length) add(`Spelling fixed: ${slots.fuzzyCorrected.join(", ")}`);
+    add(slots.location);
     return `<div class="slot-pills">${pills.join("")}</div>`;
   }
 
-  function renderMatchRing(score) {
-    const r = 19;
-    const c = 2 * Math.PI * r;
-    const offset = c - (Math.min(100, Math.max(0, score)) / 100) * c;
-    const stroke = score >= 82 ? "#047857" : score >= 68 ? "#4f46e5" : "#ea580c";
-    return `
-      <div class="match-ring js-xray-toggle" title="Click to inspect TOPSIS 5-axis score breakdown">
-        <svg viewBox="0 0 48 48">
-          <circle cx="24" cy="24" r="${r}" fill="none" stroke="var(--border)" stroke-width="4.5" />
-          <circle cx="24" cy="24" r="${r}" fill="none" stroke="${stroke}" stroke-width="4.5" stroke-linecap="round"
-            stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" />
-        </svg>
-        <div class="match-ring-text">${score}%</div>
-      </div>
-    `;
-  }
 
-  const STUDIO_PHOTO_CATS = new Set(["mobile", "earbuds", "laptop", "kurta", "sneakers", "jeans", "tshirt", "backpack", "watch"]);
 
-  function renderStudioVisual(cat, swatch, uid) {
-    const svgHtml = getCategorySvgIcon(cat, swatch, uid);
-    if (!STUDIO_PHOTO_CATS.has(cat)) return svgHtml;
-    const tint = swatch || "#6366f1";
-    return `
-      <div class="studio-photo-lens" style="box-shadow:0 8px 20px rgba(15,23,42,0.14), 0 0 0 2px ${tint}44;">
-        <img class="studio-photo-img" src="assets/studio/${cat}.jpg" alt="${escapeHtml(cat)} studio showcase" loading="lazy"
-          onerror="this.parentElement.style.display='none'; this.parentElement.nextElementSibling.style.display='grid';" />
-      </div>
-      <span class="studio-svg-fallback" style="display:none; width:100%; height:100%; place-items:center;">${svgHtml}</span>
-    `;
-  }
-
-  function getCategorySvgIcon(cat, swatch = "#6366f1", uid = "card") {
-    const tint = swatch || "#6366f1";
-    const safeId = String(uid).replace(/[^a-zA-Z0-9_-]/g, "");
-    const gBody = `sg-${safeId}-b`;
-    const gAccent = `sg-${safeId}-a`;
-    const gGloss = `sg-${safeId}-g`;
-    const sharedDefs = `
-      <defs>
-        <linearGradient id="${gBody}" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="${tint}" stop-opacity="0.96"/>
-          <stop offset="65%" stop-color="${tint}" stop-opacity="0.72"/>
-          <stop offset="100%" stop-color="#0f172a" stop-opacity="0.88"/>
-        </linearGradient>
-        <linearGradient id="${gAccent}" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
-          <stop offset="100%" stop-color="${tint}" stop-opacity="0.28"/>
-        </linearGradient>
-        <linearGradient id="${gGloss}" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.65"/>
-          <stop offset="45%" stop-color="#ffffff" stop-opacity="0.08"/>
-          <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-        </linearGradient>
-      </defs>`;
-
-    const icons = {
-      mobile: `<svg viewBox="0 0 120 74" fill="none" xmlns="http://www.w3.org/2000/svg">${sharedDefs}
-        <rect x="40" y="6" width="40" height="62" rx="8" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
-        <rect x="43" y="9" width="34" height="56" rx="6" fill="url(#${gBody})"/>
-        <path d="M43 44 C52 34, 67 49, 77 32 L77 59 C77 62.5 74.5 65 71 65 L49 65 C45.5 65 43 62.5 43 59 Z" fill="url(#${gAccent})"/>
-        <rect x="53" y="12" width="14" height="3.2" rx="1.6" fill="#020617"/>
-        <circle cx="64" cy="13.6" r="0.9" fill="#38bdf8"/>
-        <rect x="46" y="19" width="15" height="17" rx="4" fill="#0f172a" fill-opacity="0.58" stroke="#ffffff" stroke-opacity="0.28" stroke-width="0.7"/>
-        <circle cx="51" cy="24" r="2.6" fill="#020617" stroke="#94a3b8" stroke-width="0.8"/>
-        <circle cx="51" cy="31" r="2.6" fill="#020617" stroke="#94a3b8" stroke-width="0.8"/>
-        <circle cx="56.5" cy="27.5" r="2.2" fill="#020617" stroke="#94a3b8" stroke-width="0.8"/>
-        <path d="M43 9 L77 9 L61 65 L43 65 Z" fill="url(#${gGloss})"/>
-      </svg>`,
-      earbuds: `<svg viewBox="0 0 120 74" fill="none" xmlns="http://www.w3.org/2000/svg">${sharedDefs}
-        <path d="M32 42 V31 C32 14 44 8 60 8 C76 8 88 14 88 31 V42" stroke="#334155" stroke-width="6.5" stroke-linecap="round"/>
-        <path d="M32 42 V31 C32 14 44 8 60 8 C76 8 88 14 88 31 V42" stroke="url(#${gGloss})" stroke-width="2.5" stroke-linecap="round"/>
-        <rect x="24" y="34" width="14" height="26" rx="7" fill="url(#${gBody})" stroke="#1e293b" stroke-width="1.2"/>
-        <rect x="82" y="34" width="14" height="26" rx="7" fill="url(#${gBody})" stroke="#1e293b" stroke-width="1.2"/>
-        <rect x="35" y="36" width="6" height="22" rx="3" fill="#0f172a" fill-opacity="0.85"/>
-        <rect x="79" y="36" width="6" height="22" rx="3" fill="#0f172a" fill-opacity="0.85"/>
-        <circle cx="30" cy="47" r="3" fill="#ffffff" fill-opacity="0.35"/>
-        <circle cx="90" cy="47" r="3" fill="#ffffff" fill-opacity="0.35"/>
-        <circle cx="30" cy="54" r="1.2" fill="#10b981"/>
-      </svg>`,
-      laptop: `<svg viewBox="0 0 120 74" fill="none" xmlns="http://www.w3.org/2000/svg">${sharedDefs}
-        <rect x="22" y="10" width="76" height="46" rx="4.5" fill="#0f172a" stroke="#64748b" stroke-width="1.4"/>
-        <rect x="25" y="13" width="70" height="40" rx="2.5" fill="url(#${gBody})"/>
-        <path d="M25 39 Q46 21 63 35 T95 25 L95 53 L25 53 Z" fill="url(#${gAccent})"/>
-        <path d="M25 13 L68 13 L48 53 L25 53 Z" fill="url(#${gGloss})"/>
-        <circle cx="60" cy="11.5" r="0.9" fill="#94a3b8"/>
-        <path d="M12 57 H108 L103 64 H17 L12 57 Z" fill="#cbd5e1" stroke="#475569" stroke-width="1.1" stroke-linejoin="round"/>
-        <rect x="51" y="57" width="18" height="2.4" rx="1.2" fill="#64748b"/>
-      </svg>`,
-      kurta: `<svg viewBox="0 0 120 74" fill="none" xmlns="http://www.w3.org/2000/svg">${sharedDefs}
-        <path d="M48 9 L60 15 L72 9 L89 19 L97 41 L85 45 L80 28 V66 H40 V28 L35 45 L23 41 L31 19 L48 9 Z" fill="url(#${gBody})" stroke="#1e293b" stroke-opacity="0.45" stroke-width="1.3" stroke-linejoin="round"/>
-        <path d="M51 9 C55 14 65 14 69 9" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.8" stroke-linecap="round"/>
-        <rect x="58" y="14" width="4" height="21" rx="2" fill="#ffffff" fill-opacity="0.22"/>
-        <circle cx="60" cy="18" r="1.2" fill="#f8fafc"/>
-        <circle cx="60" cy="24" r="1.2" fill="#f8fafc"/>
-        <circle cx="60" cy="30" r="1.2" fill="#f8fafc"/>
-        <rect x="67" y="23" width="8" height="9" rx="1.5" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-opacity="0.35" stroke-width="0.8"/>
-        <path d="M40 28 V66 H56 L58 15 L48 9 L31 19 Z" fill="url(#${gGloss})"/>
-      </svg>`,
-      sneakers: `<svg viewBox="0 0 120 74" fill="none" xmlns="http://www.w3.org/2000/svg">${sharedDefs}
-        <path d="M18 47 C20 34 31 28 40 28 L52 17 L64 25 C71 30 82 33 96 36 C103 38 106 43 105 49 L18 49 Z" fill="url(#${gBody})" stroke="#0f172a" stroke-opacity="0.45" stroke-width="1.3" stroke-linejoin="round"/>
-        <path d="M17 49 H106 C106 55 101 59 94 59 H24 C18 59 16 54 17 49 Z" fill="#f8fafc" stroke="#334155" stroke-width="1.2"/>
-        <path d="M22 59 H98" stroke="#0f172a" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="5 3"/>
-        <path d="M55 24 L61 29 M60 28 L66 32 M65 31 L71 35" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
-        <path d="M35 37 Q54 44 82 39" stroke="url(#${gAccent})" stroke-width="4" stroke-linecap="round"/>
-        <path d="M21 44 C26 35 36 30 46 29 L55 47 H20 Z" fill="url(#${gGloss})"/>
-      </svg>`,
-      jeans: `<svg viewBox="0 0 120 74" fill="none" xmlns="http://www.w3.org/2000/svg">${sharedDefs}
-        <path d="M38 10 H82 L88 64 H66 L60 32 L54 64 H32 L38 10 Z" fill="url(#${gBody})" stroke="#0f172a" stroke-opacity="0.45" stroke-width="1.3" stroke-linejoin="round"/>
-        <path d="M37.5 16 H82.5" stroke="#fbbf24" stroke-opacity="0.7" stroke-width="1.2" stroke-dasharray="3 2"/>
-        <path d="M39 24 C45 24 49 20 50 16 M81 24 C75 24 71 20 70 16" stroke="#fbbf24" stroke-opacity="0.75" stroke-width="1.1"/>
-        <line x1="60" y1="10" x2="60" y2="31" stroke="#0f172a" stroke-opacity="0.4" stroke-width="1.2"/>
-        <circle cx="60" cy="13" r="1.4" fill="#d97706"/>
-        <path d="M40 34 H50 M70 34 H80" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.4" stroke-linecap="round"/>
-        <path d="M38 10 H60 V32 L54 64 H32 Z" fill="url(#${gGloss})"/>
-      </svg>`,
-      tshirt: `<svg viewBox="0 0 120 74" fill="none" xmlns="http://www.w3.org/2000/svg">${sharedDefs}
-        <path d="M44 10 C49 16 71 16 76 10 L96 19 L91 34 L81 31 V64 H39 V31 L29 34 L24 19 L44 10 Z" fill="url(#${gBody})" stroke="#0f172a" stroke-opacity="0.4" stroke-width="1.3" stroke-linejoin="round"/>
-        <path d="M44 10 C49 18 71 18 76 10" stroke="#ffffff" stroke-opacity="0.6" stroke-width="2" fill="none"/>
-        <rect x="65" y="25" width="9" height="10" rx="1.5" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-opacity="0.35" stroke-width="0.9"/>
-        <line x1="39" y1="60" x2="81" y2="60" stroke="#ffffff" stroke-opacity="0.25" stroke-width="1" stroke-dasharray="3 2"/>
-        <path d="M44 10 C49 16 60 15 60 15 V64 H39 V31 L29 34 L24 19 Z" fill="url(#${gGloss})"/>
-      </svg>`,
-      backpack: `<svg viewBox="0 0 120 74" fill="none" xmlns="http://www.w3.org/2000/svg">${sharedDefs}
-        <path d="M49 14 V10 C49 7 53 6 60 6 C67 6 71 7 71 10 V14" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
-        <rect x="36" y="14" width="48" height="52" rx="14" fill="url(#${gBody})" stroke="#0f172a" stroke-opacity="0.5" stroke-width="1.3"/>
-        <rect x="42" y="34" width="36" height="24" rx="7" fill="#0f172a" fill-opacity="0.22" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1"/>
-        <line x1="47" y1="39" x2="73" y2="39" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/>
-        <rect x="55" y="37" width="10" height="4" rx="1.5" fill="#e2e8f0"/>
-        <path d="M36 26 C36 18 42 14 50 14 H62 L50 66 H48 C40 66 36 60 36 52 Z" fill="url(#${gGloss})"/>
-      </svg>`,
-      watch: `<svg viewBox="0 0 120 74" fill="none" xmlns="http://www.w3.org/2000/svg">${sharedDefs}
-        <rect x="49" y="5" width="22" height="15" rx="3" fill="#334155"/>
-        <rect x="49" y="54" width="22" height="15" rx="3" fill="#334155"/>
-        <circle cx="60" cy="37" r="21" fill="#0f172a" stroke="#94a3b8" stroke-width="2.2"/>
-        <circle cx="60" cy="37" r="17.5" fill="url(#${gBody})"/>
-        <rect x="80" y="34" width="4.5" height="6" rx="1.5" fill="#cbd5e1"/>
-        <circle cx="60" cy="37" r="13.5" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="2 3"/>
-        <polyline points="60 27 60 37 67 41" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="60" cy="37" r="2" fill="#f8fafc"/>
-        <path d="M44 26 A18 18 0 0 1 73 25 L52 50 A18 18 0 0 1 44 26 Z" fill="url(#${gGloss})"/>
-      </svg>`
-    };
-    return icons[cat] || icons.kurta;
-  }
 
   function renderPriceSparkline(history, width = 170, height = 48) {
     const vals = history && history.length ? history : [1000];
     const min = Math.min(...vals);
     const max = Math.max(...vals);
     const span = max - min || 1;
-    const pad = 6;
+    const pad = 5;
     const pts = vals.map((v, i) => {
       const x = pad + (i / Math.max(1, vals.length - 1)) * (width - pad * 2);
       const y = height - pad - ((v - min) / span) * (height - pad * 2);
@@ -514,9 +339,9 @@
     });
     const last = pts[pts.length - 1].split(",");
     return `
-      <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="display:block;">
-        <polyline fill="none" stroke="var(--cta)" stroke-width="2" points="${pts.join(" ")}" />
-        <circle cx="${last[0]}" cy="${last[1]}" r="3.5" fill="var(--trust)" />
+      <svg class="spark" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true">
+        <polyline points="${pts.join(" ")}" />
+        <circle cx="${last[0]}" cy="${last[1]}" r="3" />
       </svg>
     `;
   }
@@ -532,105 +357,80 @@
     const hist = product.priceHistory60d || [product.basePrice];
     const insight = product.priceInsight || Engine.getPriceInsight(product);
     const vals = [...hist, insight.predicted7d];
-    const labels = ["60d", "48d", "36d", "24d", "12d", "Today", "+7d est."];
-    const w = 560, h = 185, padL = 50, padR = 32, padT = 28, padB = 30;
+    const narrow = window.innerWidth < 600;
+    const labels = narrow
+      ? ["60 days ago", "", "", "", "", "Today", ""]
+      : ["60 days ago", "48", "36", "24", "12", "Today", "In 7 days"];
+    const w = narrow ? 340 : 560, h = 200, padL = 58, padR = 34, padT = 26, padB = 46;
     const min = Math.min(...vals);
     const max = Math.max(...vals);
     const avg = insight.avgPrice;
     const span = max - min || 100;
+    const yOf = (v) => padT + (1 - (v - min) / span) * (h - padT - padB);
 
-    const coords = vals.map((v, i) => {
-      const x = padL + (i / Math.max(1, vals.length - 1)) * (w - padL - padR);
-      const y = padT + (1 - (v - min) / span) * (h - padT - padB);
-      return { x, y, v, label: labels[i] || `T-${i}`, isForecast: i === vals.length - 1 };
-    });
-
-    const histCoords = coords.slice(0, -1);
-    const lastHist = histCoords[histCoords.length - 1];
-    const forecastPt = coords[coords.length - 1];
-    const avgY = padT + (1 - (avg - min) / span) * (h - padT - padB);
-    const poly = histCoords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
-    const area = `${padL},${h - padB} ${poly} ${lastHist.x.toFixed(1)},${h - padB}`;
+    const coords = vals.map((v, i) => ({
+      x: padL + (i / Math.max(1, vals.length - 1)) * (w - padL - padR),
+      y: yOf(v),
+      v,
+      label: labels[i] || ""
+    }));
+    const past = coords.slice(0, -1);
+    const today = past[past.length - 1];
+    const next = coords[coords.length - 1];
+    const avgY = yOf(avg);
+    // the price label goes under the line when the line dips
+    const isDip = (i) => i > 0 && i < vals.length - 1 && vals[i] < vals[i - 1] && vals[i] < vals[i + 1];
 
     return `
-      <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:auto; display:block;">
-        <defs>
-          <linearGradient id="priceFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#ea580c" stop-opacity="0.22" />
-            <stop offset="100%" stop-color="#ea580c" stop-opacity="0.01" />
-          </linearGradient>
-        </defs>
-        <line x1="${padL}" y1="${avgY.toFixed(1)}" x2="${w - padR}" y2="${avgY.toFixed(1)}" stroke="#94a3b8" stroke-dasharray="4 4" stroke-width="1" />
-        <text x="${w - padR}" y="${Math.max(13, avgY - 5).toFixed(1)}" text-anchor="end" fill="var(--text-muted)" font-size="9.5">60d Avg ₹${formatInr(avg)}</text>
-        <polygon points="${area}" fill="url(#priceFill)" />
-        <polyline fill="none" stroke="var(--cta)" stroke-width="2.5" points="${poly}" />
-        <line x1="${lastHist.x.toFixed(1)}" y1="${lastHist.y.toFixed(1)}" x2="${forecastPt.x.toFixed(1)}" y2="${forecastPt.y.toFixed(1)}" stroke="var(--indigo)" stroke-width="2.2" stroke-dasharray="5 4" />
-        ${coords.map((c, idx) => `
-          <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${c.isForecast ? 5 : idx === histCoords.length - 1 ? 5 : 3.5}" fill="${c.isForecast ? "var(--indigo)" : c.v === min ? "var(--trust)" : "var(--navy)"}" />
-          <text x="${c.x.toFixed(1)}" y="${Math.max(14, c.y - 9).toFixed(1)}" text-anchor="middle" fill="${c.isForecast ? "var(--indigo)" : "var(--navy)"}" font-size="9.5" font-weight="700">₹${formatInr(c.v)}</text>
-          <text x="${c.x.toFixed(1)}" y="${h - 8}" text-anchor="middle" fill="var(--text-muted)" font-size="9.5">${c.label}</text>
+      <svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Price over the last 60 days, with a 7-day estimate">
+        <line class="chart-avg" x1="${padL}" y1="${avgY.toFixed(1)}" x2="${w - padR}" y2="${avgY.toFixed(1)}" />
+        ${narrow ? `
+        <text x="0" y="${(yOf(max) + 4).toFixed(1)}">₹${formatInr(max)}</text>
+        <text x="0" y="${(yOf(min) + 4).toFixed(1)}">₹${formatInr(min)}</text>` : ""}
+        <polyline class="chart-line" points="${past.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ")}" />
+        <line class="chart-next" x1="${today.x.toFixed(1)}" y1="${today.y.toFixed(1)}" x2="${next.x.toFixed(1)}" y2="${next.y.toFixed(1)}" />
+        ${coords.map((c, i) => `
+          <circle class="${c === next ? "dot-next" : c === today ? "dot-today" : ""}" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${c === today || c === next ? 5 : 3.5}" />
+          ${narrow ? "" : `<text class="chart-val" x="${c.x.toFixed(1)}" y="${(isDip(i) ? c.y + 19 : c.y - 10).toFixed(1)}" text-anchor="middle">₹${formatInr(c.v)}</text>`}
+          <text x="${c.x.toFixed(1)}" y="${h - 6}" text-anchor="${narrow && i === 0 ? "start" : "middle"}">${c.label}</text>
         `).join("")}
       </svg>
+      <p class="chart-note">The dashed grey line is the 60-day average, ₹${formatInr(avg)}. The dashed blue line is the 7-day estimate, ₹${formatInr(insight.predicted7d)}.${getNetPrice(product) !== product.basePrice ? " The chart shows the listed price, before coupon, card offer or delivery charge." : ""}</p>
     `;
   }
 
   // 5-Axis SVG Radar Chart for Comparison Modal
   function renderComparisonRadar(items) {
-    const axes = [
-      { key: "preference", label: "Style" },
-      { key: "price", label: "Price" },
-      { key: "quality", label: "Quality" },
-      { key: "delivery", label: "Speed" },
-      { key: "trust", label: "Trust" }
-    ];
-    const colors = ["#ea580c", "#4f46e5", "#047857"];
-    const cx = 135, cy = 115, maxR = 82;
-    const angleFor = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / axes.length;
+    const colors = ["#1a4fc4", "#b35c00", "#0b6b47"];
+    const cx = 150, cy = 118, maxR = 82;
+    const angleFor = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / SCORE_PARTS.length;
+    const point = (i, f) => [cx + Math.cos(angleFor(i)) * maxR * f, cy + Math.sin(angleFor(i)) * maxR * f];
+    const shape = (f) => SCORE_PARTS.map((_, i) => point(i, f(i)).map((n) => n.toFixed(1)).join(",")).join(" ");
 
-    const rings = [0.33, 0.66, 1].map((f) => {
-      const pts = axes.map((_, i) => {
-        const a = angleFor(i);
-        return `${(cx + Math.cos(a) * maxR * f).toFixed(1)},${(cy + Math.sin(a) * maxR * f).toFixed(1)}`;
-      }).join(" ");
-      return `<polygon points="${pts}" fill="none" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="${f < 1 ? "3 3" : "none"}" />`;
-    }).join("");
-
-    const spokes = axes.map((ax, i) => {
-      const a = angleFor(i);
-      const x2 = cx + Math.cos(a) * maxR;
-      const y2 = cy + Math.sin(a) * maxR;
-      const lx = cx + Math.cos(a) * (maxR + 18);
-      const ly = cy + Math.sin(a) * (maxR + 14);
+    const rings = [0.33, 0.66, 1].map((f) => `<polygon class="radar-grid" points="${shape(() => f)}" />`).join("");
+    const spokes = SCORE_PARTS.map(([, label], i) => {
+      const [x, y] = point(i, 1);
+      const [lx, ly] = point(i, 1.2);
+      const anchor = Math.abs(lx - cx) < 5 ? "middle" : lx > cx ? "start" : "end";
       return `
-        <line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--border)" stroke-width="1" />
-        <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="var(--text-secondary)" font-size="10" font-weight="700">${ax.label}</text>
+        <line class="radar-grid" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" />
+        <text x="${(lx - (anchor === "middle" ? 0 : Math.sign(lx - cx) * 10)).toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle">${label}</text>
       `;
     }).join("");
-
-    const polygons = items.map((item, idx) => {
-      const col = colors[idx % colors.length];
-      const pts = axes.map((ax, i) => {
-        const val = ((item.scoreBreakdown && item.scoreBreakdown[ax.key]) || 65) / 100;
-        const a = angleFor(i);
-        return `${(cx + Math.cos(a) * maxR * val).toFixed(1)},${(cy + Math.sin(a) * maxR * val).toFixed(1)}`;
-      }).join(" ");
-      return `<polygon points="${pts}" fill="${col}" fill-opacity="0.18" stroke="${col}" stroke-width="2.2" />`;
+    const shapes = items.map((item, n) => {
+      const col = colors[n % colors.length];
+      return `<polygon points="${shape((i) => ((item.scoreBreakdown && item.scoreBreakdown[SCORE_PARTS[i][0]]) || 65) / 100)}" fill="${col}" fill-opacity="0.08" stroke="${col}" stroke-width="2" />`;
     }).join("");
 
-    const legend = items.map((item, idx) => `
-      <span style="display:inline-flex; align-items:center; gap:6px; font-size:0.75rem; font-weight:600; color:var(--navy);">
-        <span style="width:10px; height:10px; border-radius:3px; background:${colors[idx % colors.length]}; display:inline-block;"></span>
-        ${escapeHtml(item.brand)} (${escapeHtml(item.platform)}) · ${item.matchScore}%
-      </span>
-    `).join("");
-
     return `
-      <div class="info-box" style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-around; flex-wrap:wrap; gap:14px;">
-        <svg width="270" height="225" viewBox="0 0 270 225">${rings}${spokes}${polygons}</svg>
-        <div style="display:flex; flex-direction:column; gap:8px; max-width:300px;">
-          <div style="font-size:0.78rem; font-weight:800; color:var(--navy);">🎯 5-Axis TOPSIS Profile Radar</div>
-          <p style="font-size:0.74rem; color:var(--text-muted);">Shows how each product scores on style match, net price, trusted rating, delivery speed and return trust.</p>
-          <div style="display:flex; flex-direction:column; gap:5px;">${legend}</div>
+      <div class="radar">
+        <svg class="chart" viewBox="0 0 300 235" role="img" aria-label="Scores of the chosen products on five points">${rings}${spokes}${shapes}</svg>
+        <div>
+          <h4>Where each one is strong</h4>
+          <p>A point further from the centre means a better score on that side.</p>
+          <ul class="legend">
+            ${items.map((item, n) => `<li><span class="legend-key" style="background:${colors[n % colors.length]};"></span>${escapeHtml(item.brand)} (${escapeHtml(item.platform)}), ${item.matchScore}% match</li>`).join("")}
+          </ul>
         </div>
       </div>
     `;
@@ -649,50 +449,47 @@
 
   // Interactive Algorithm Lab (Pareto Scatter Plot + 0/1 Knapsack + Math Specs)
   function renderParetoScatterSvg(items) {
-    if (!items.length) return `<p style="font-size:0.8rem; color:var(--text-muted);">No products in current filter to plot.</p>`;
-    const w = 480, h = 260, padL = 48, padR = 24, padT = 20, padB = 34;
+    if (!items.length) return `<svg class="chart" viewBox="0 0 330 40"><text x="0" y="24">No products in the current filter.</text></svg>`;
+    const narrow = window.innerWidth < 600;
+    const w = narrow ? 330 : 520, h = 290, padL = 44, padR = 20, padT = 24, padB = 40;
     const prices = items.map(getNetPrice);
     const scores = items.map((p) => p.matchScore);
-    const minP = Math.max(200, Math.min(...prices) - Math.round((Math.max(...prices) - Math.min(...prices)) * 0.08 + 100));
-    const maxP = Math.max(...prices) + Math.round((Math.max(...prices) - Math.min(...prices)) * 0.08 + 100);
+    const minP = Math.floor((Math.min(...prices) * 0.85) / 50) * 50;
+    const maxP = Math.ceil((Math.max(...prices) * 1.1) / 50) * 50;
     const minS = Math.max(40, Math.min(...scores) - 6);
     const maxS = Math.min(100, Math.max(...scores) + 4);
 
-    const xOf = (p) => padL + ((getNetPrice(p) - minP) / Math.max(1, maxP - minP)) * (w - padL - padR);
+    // log scale, so ₹500 and ₹50,000 products both stay readable
+    const xOf = (p) => padL + (Math.log(getNetPrice(p) / minP) / Math.log(maxP / minP)) * (w - padL - padR);
     const yOf = (p) => padT + (1 - (p.matchScore - minS) / Math.max(1, maxS - minS)) * (h - padT - padB);
 
-    const paretoPts = items
-      .filter((p) => p.isParetoOptimal)
-      .sort((a, b) => getNetPrice(a) - getNetPrice(b));
-
-    const frontierLine = paretoPts.length >= 2
-      ? `<polyline fill="none" stroke="var(--trust)" stroke-width="2" stroke-dasharray="5 4" points="${paretoPts.map((p) => `${xOf(p).toFixed(1)},${yOf(p).toFixed(1)}`).join(" ")}" />`
+    const best = items.filter((p) => p.isParetoOptimal).sort((a, b) => getNetPrice(a) - getNetPrice(b));
+    const line = best.length >= 2
+      ? `<polyline class="map-line" points="${best.map((p) => `${xOf(p).toFixed(1)},${yOf(p).toFixed(1)}`).join(" ")}" />`
       : "";
+    const picked = items.find((p) => p.id === selectedScatterId) || best[0];
 
     const dots = items.map((p) => {
-      const cx = xOf(p).toFixed(1);
-      const cy = yOf(p).toFixed(1);
-      const isSelected = p.id === selectedScatterId;
-      const col = isSelected ? "var(--cta)" : p.isParetoOptimal ? "var(--trust)" : "var(--text-muted)";
-      const r = isSelected ? 8.5 : p.isParetoOptimal ? 7 : 5;
+      const kind = p === picked ? "picked" : p.isParetoOptimal ? "best" : "";
+      const name = `${escapeHtml(p.brand)} on ${p.platform}, ₹${formatInr(getNetPrice(p))}, ${p.matchScore}% match${p.isParetoOptimal ? ", Best Value" : ""}`;
       return `
-        <g class="js-scatter-dot" data-id="${p.id}" style="cursor:pointer;">
-          <circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" fill-opacity="0.9" stroke="#fff" stroke-width="${isSelected ? 2.5 : 1.5}">
-            <title>${escapeHtml(p.brand)} (${p.platform}) — ₹${formatInr(getNetPrice(p))} | TOPSIS ${p.matchScore}% ${p.isParetoOptimal ? "💎 Best Value" : ""}</title>
-          </circle>
-          ${p.isParetoOptimal || isSelected ? `<text x="${cx}" y="${(parseFloat(cy) - 10).toFixed(1)}" text-anchor="middle" fill="var(--navy)" font-size="9" font-weight="700">${escapeHtml(p.brand)}</text>` : ""}
+        <g class="js-scatter-dot map-dot ${kind}" data-id="${p.id}">
+          <circle cx="${xOf(p).toFixed(1)}" cy="${yOf(p).toFixed(1)}" r="${kind === "picked" ? 8 : kind ? 6.5 : 5}"><title>${name}</title></circle>
         </g>
       `;
     }).join("");
 
     return `
-      <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:auto; display:block;">
-        <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="var(--border-strong)" stroke-width="1.2" />
-        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="var(--border-strong)" stroke-width="1.2" />
-        <text x="${(padL + w - padR) / 2}" y="${h - 8}" text-anchor="middle" fill="var(--text-muted)" font-size="10" font-weight="600">Net Price (₹) — Lower is Better →</text>
-        <text x="14" y="${(padT + h - padB) / 2}" text-anchor="middle" fill="var(--text-muted)" font-size="10" font-weight="600" transform="rotate(-90 14 ${(padT + h - padB) / 2})">TOPSIS Score (%)</text>
-        <text x="${padL + 6}" y="${padT + 10}" fill="var(--trust)" font-size="9.5" font-weight="700">★ Ideal Zone (Low Price + High Score)</text>
-        ${frontierLine}
+      <svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Price on the bottom, score on the side">
+        <line class="chart-axis" x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" />
+        <line class="chart-axis" x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" />
+        <text x="${padL}" y="${h - padB + 18}">₹${formatInr(minP)}</text>
+        <text x="${w - padR}" y="${h - padB + 18}" text-anchor="end">₹${formatInr(maxP)}</text>
+        <text x="${(padL + w - padR) / 2}" y="${h - 6}" text-anchor="middle">Price</text>
+        <text x="${padL - 6}" y="${padT + 4}" text-anchor="end">${maxS}%</text>
+        <text x="${padL - 6}" y="${h - padB}" text-anchor="end">${minS}%</text>
+        <text x="${padL + 8}" y="${padT - 6}">Score</text>
+        ${line}
         ${dots}
       </svg>
     `;
@@ -702,16 +499,14 @@
     const picked = (selectedScatterId && items.find((p) => p.id === selectedScatterId)) || items.find((p) => p.isParetoOptimal) || items[0];
     if (!picked) return "";
     return `
-      <div class="list-item" style="margin-top:10px; margin-bottom:0; background:var(--surface);">
+      <div class="list-item">
         <div>
-          <strong>${picked.icon} ${escapeHtml(picked.title)}</strong>
-          <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">
-            ${picked.platform} · <strong style="color:var(--trust);">₹${formatInr(getNetPrice(picked))}</strong> · TOPSIS ${picked.matchScore}% · ${picked.deliveryDays}d ETA ${picked.isParetoOptimal ? "· 💎 Best Value" : ""}
-          </div>
+          <strong>${escapeHtml(picked.title)}</strong>
+          <p class="muted">₹${formatInr(getNetPrice(picked))} on ${picked.platform}, ${picked.matchScore}% match, ${deliveryText(picked.deliveryDays)}${picked.isParetoOptimal ? ", Best Value" : ""}</p>
         </div>
-        <div style="display:flex; gap:6px; flex-shrink:0;">
-          <button type="button" class="btn-ghost js-lab-forecast" data-id="${picked.id}" style="padding:5px 9px; font-size:0.73rem;">📈 Forecast</button>
-          <a href="${buildPlatformUrl(picked)}" target="_blank" rel="noopener noreferrer" class="btn-primary" style="flex:none; padding:5px 11px; font-size:0.73rem;">Buy ↗</a>
+        <div class="item-actions">
+          <button type="button" class="btn-ghost js-lab-forecast" data-id="${picked.id}">Price history</button>
+          <a href="${buildPlatformUrl(picked)}" target="_blank" rel="noopener noreferrer" class="btn-primary">Buy</a>
         </div>
       </div>
     `;
@@ -723,34 +518,25 @@
 
     if (activeLabTab === "pareto") {
       const items = lastOrganicResults.length ? lastOrganicResults : Engine.rankProducts(catalog, currentSlots, { bankCard: selectedBankCard }, customWeights).organic;
-      const paretoItems = items.filter((p) => p.isParetoOptimal);
+      const bestCount = items.filter((p) => p.isParetoOptimal).length;
       const w = customWeights || Engine.DEFAULT_WEIGHTS;
       box.innerHTML = `
         <div class="lab-grid-2">
           <div class="scatter-box">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <strong style="font-size:0.84rem; color:var(--navy);">💎 Best Value Map (Click any dot)</strong>
-              <span style="font-size:0.72rem; color:var(--trust); font-weight:700;">${paretoItems.length} Best Value Deals</span>
-            </div>
+            <p>Each dot is a product. Green dots are <strong>Best Value</strong> (${bestCount}): nothing else here is cheaper, better rated and faster at the same time. Choose a dot to see the product.</p>
             ${renderParetoScatterSvg(items)}
             <div id="labScatterPreview">${renderScatterSelectionPreview(items)}</div>
           </div>
-          <div class="info-box" style="display:flex; flex-direction:column; gap:10px;">
-            <strong style="font-size:0.84rem; color:var(--navy);">🎛️ What matters more to you?</strong>
-            <p style="font-size:0.75rem; color:var(--text-muted);">Drag any slider and TOPSIS re-ranks all the cards live:</p>
-            ${[
-              ["preference", "Style Match", w.preference],
-              ["price", "Net Price", w.price],
-              ["quality", "Trusted Rating", w.quality],
-              ["delivery", "Delivery Speed", w.delivery],
-              ["trust", "Seller & Return Trust", w.trust]
-            ].map(([k, lbl, val]) => `
+          <div>
+            <h4>What matters most to you?</h4>
+            <p class="muted">Move a slider and the list is ranked again.</p>
+            ${SCORE_PARTS.map(([k, label]) => `
               <label class="weight-item">
-                <div style="display:flex; justify-content:space-between;"><span>${lbl}</span><strong id="labW_${k}">${val}%</strong></div>
-                <input type="range" class="js-lab-weight" data-key="${k}" min="5" max="60" value="${val}" />
+                <span>${label} <strong id="labW_${k}">${w[k]}%</strong></span>
+                <input type="range" class="js-lab-weight" data-key="${k}" min="5" max="60" value="${w[k]}" />
               </label>
             `).join("")}
-            <button type="button" class="btn-ghost" id="btnResetLabWeights" style="margin-top:4px;">↺ Reset to Balanced Defaults</button>
+            <button type="button" class="btn-ghost" id="btnResetLabWeights">Reset to balanced</button>
           </div>
         </div>
       `;
@@ -763,79 +549,48 @@
         priceFn: getNetPrice
       });
       box.innerHTML = `
-        <div class="info-box" style="margin-bottom:14px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-            <strong style="font-size:0.9rem; color:var(--navy);">🎒 Budget Cart Builder</strong>
-            <span style="font-family:var(--font-mono); font-size:0.88rem; font-weight:800; color:var(--cta);">Budget: ₹${formatInr(knapsackBudget)}</span>
-          </div>
-          <p style="font-size:0.77rem; color:var(--text-muted); margin-bottom:10px;">
-            Picks the best-value set of products within your budget, at most one per category. Try a preset kit or drag up to ₹65,000:
-          </p>
-          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
-            <button type="button" class="chip js-knap-preset" data-budget="2500" data-cats="kurta,tshirt,backpack,watch">₹2,500 Hostel Kit</button>
-            <button type="button" class="chip js-knap-preset" data-budget="5000" data-cats="kurta,sneakers,jeans,watch">₹5,000 Festive Wardrobe</button>
-            <button type="button" class="chip js-knap-preset" data-budget="19000" data-cats="mobile,earbuds,backpack">₹19,000 Phone + ANC Buds</button>
-            <button type="button" class="chip js-knap-preset" data-budget="55000" data-cats="laptop,earbuds,backpack">₹55,000 B.Tech Coding Setup</button>
-            <button type="button" class="chip js-knap-preset" data-budget="4000" data-cats="">All Categories</button>
-          </div>
-          <input type="range" id="labKnapsackSlider" min="1000" max="65000" step="250" value="${knapsackBudget}" style="width:100%; accent-color:var(--cta);" />
-          <div class="stat-row" style="margin-top:12px; margin-bottom:0;">
-            <div class="stat-pill"><span>Items Picked</span><strong>${opt.items.length}</strong></div>
-            <div class="stat-pill"><span>Bundle Net Cost</span><strong>₹${formatInr(opt.totalCost)}</strong></div>
-            <div class="stat-pill"><span>Total Savings vs MRP</span><strong style="color:var(--trust);">₹${formatInr(opt.totalSavings)}</strong></div>
-            <div class="stat-pill"><span>Budget Left</span><strong>₹${formatInr(opt.remaining)}</strong></div>
-          </div>
+        <p>Picks the best set of products within your budget, at most one from each category.</p>
+        <div class="chip-row">
+          <button type="button" class="chip js-knap-preset" data-budget="2500" data-cats="kurta,tshirt,backpack,watch">Hostel, ₹2,500</button>
+          <button type="button" class="chip js-knap-preset" data-budget="5000" data-cats="kurta,sneakers,jeans,watch">Festive clothes, ₹5,000</button>
+          <button type="button" class="chip js-knap-preset" data-budget="19000" data-cats="mobile,earbuds,backpack">Phone and earbuds, ₹19,000</button>
+          <button type="button" class="chip js-knap-preset" data-budget="55000" data-cats="laptop,earbuds,backpack">Coding setup, ₹55,000</button>
+          <button type="button" class="chip js-knap-preset" data-budget="4000" data-cats="">All categories, ₹4,000</button>
+        </div>
+        <label class="weight-item">
+          <span>Budget <strong>₹${formatInr(knapsackBudget)}</strong></span>
+          <input type="range" id="labKnapsackSlider" min="1000" max="65000" step="250" value="${knapsackBudget}" />
+        </label>
+        <div class="stat-row">
+          <div class="stat-pill"><span>Products</span><strong>${opt.items.length}</strong></div>
+          <div class="stat-pill"><span>Total</span><strong>₹${formatInr(opt.totalCost)}</strong></div>
+          <div class="stat-pill"><span>Saved against MRP</span><strong>₹${formatInr(opt.totalSavings)}</strong></div>
+          <div class="stat-pill"><span>Left</span><strong>₹${formatInr(opt.remaining)}</strong></div>
         </div>
         ${opt.items.length ? opt.items.map((p) => `
           <div class="list-item">
             <div>
-              <strong>${p.icon} ${escapeHtml(p.title)}</strong>
-              <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">
-                ${p.platform} · <strong style="color:var(--trust);">₹${formatInr(getNetPrice(p))}</strong> (MRP ₹${formatInr(p.mrp)}) · TOPSIS ${p.matchScore}% ${p.isParetoOptimal ? "· 💎 Best Value" : ""}
-              </div>
+              <strong>${escapeHtml(p.title)}</strong>
+              <p class="muted">₹${formatInr(getNetPrice(p))} on ${p.platform} (MRP ₹${formatInr(p.mrp)}), ${p.matchScore}% match${p.isParetoOptimal ? ", Best Value" : ""}</p>
             </div>
-            <span class="platform-pill">${p.category}</span>
+            <span class="platform-pill">${CATEGORY_NAMES[p.category]}</span>
           </div>
-        `).join("") : `<p style="font-size:0.82rem; color:var(--text-muted);">Increase budget slider or switch kit preset to fit items.</p>`}
-        <div style="display:flex; justify-content:flex-end; margin-top:12px;">
-          <button type="button" class="btn-primary" id="btnApplyKnapsackCart" style="flex:none; padding:10px 18px;" ${opt.items.length ? "" : "disabled"}>
-            ⚡ Add to Budget Cart (${opt.items.length} items)
-          </button>
+        `).join("") : `<p class="muted">Nothing fits this budget. Move the slider up or choose another set.</p>`}
+        <div class="modal-foot">
+          <button type="button" class="btn-primary" id="btnApplyKnapsackCart" ${opt.items.length ? "" : "disabled"}>Put these ${opt.items.length} in my cart</button>
         </div>
       `;
     } else {
       box.innerHTML = `
-        <div class="algo-card-grid">
-          <div class="algo-card">
-            <strong>1. Typo-friendly search</strong>
-            Understands spelling mistakes in Hinglish and English (e.g. "sneekrs" → sneakers) and picks out budget, size, colour and pincode.
-          </div>
-          <div class="algo-card">
-            <strong>2. Style match</strong>
-            Compares your words with each product's title, brand, fabric, tags and reviews.
-          </div>
-          <div class="algo-card">
-            <strong>3. TOPSIS ranking</strong>
-            Compares every product with the best and the worst possible option on 5 points: style, net price, rating, delivery and return trust.
-            <div class="algo-formula">Closer to the best = higher score</div>
-          </div>
-          <div class="algo-card">
-            <strong>4. Trusted rating</strong>
-            Looks at stars and the number of reviews together, so a 5★ item with 4 reviews cannot beat a 4.5★ item with 5,000 reviews.
-          </div>
-          <div class="algo-card">
-            <strong>5. Price check</strong>
-            Compares today's price with the 60-day sample history to spot inflated MRPs, and estimates the price for the next 7 days.
-          </div>
-          <div class="algo-card">
-            <strong>6. Best value</strong>
-            Marks a product when no other product is cheaper, better rated and faster at the same time.
-          </div>
-          <div class="algo-card">
-            <strong>7. Budget cart builder</strong>
-            Picks at most one product per category and tries to get the most value within your budget.
-          </div>
-        </div>
+        <ol class="steps">
+          <li><strong>Read the request.</strong> It understands Hinglish, English and spelling mistakes ("sneekrs" becomes sneakers), and picks out budget, size, colour and pincode.</li>
+          <li><strong>Match the style.</strong> Your words are compared with each product's title, brand, fabric, tags and reviews.</li>
+          <li><strong>Check the rating.</strong> Stars and number of reviews are read together, so 5 stars from 4 people cannot beat 4.5 stars from 5,000.</li>
+          <li><strong>Rank with TOPSIS.</strong> Every product is compared with the best and the worst possible option on style, price, rating, delivery and seller trust. Closer to the best means a higher score.</li>
+          <li><strong>Mark Best Value.</strong> A product gets this label when no other is cheaper, better rated and faster at the same time.</li>
+          <li><strong>Check the price.</strong> Today's price is compared with 60 days of sample history to spot an inflated MRP and estimate the next 7 days.</li>
+          <li><strong>Fit the budget.</strong> The budget cart picks at most one product per category and tries to get the most out of your amount.</li>
+        </ol>
       `;
     }
   }
@@ -846,68 +601,59 @@
     const insight = p.priceInsight || Engine.getPriceInsight(p);
     const netPrice = getNetPrice(p);
     const coupons = PLATFORM_COUPONS[p.platform] || [];
-    const authScore = p.reviewCount >= 1500 ? "94% Verified Buyers (High Confidence)" : p.reviewCount >= 400 ? "88% Verified Buyers" : "79% Moderate Sample";
     const defaultTarget = Math.max(299, Math.min(insight.minPrice, Math.round((netPrice * 0.9) / 10) * 10));
+    const shownOff = Math.round(((p.mrp - netPrice) / p.mrp) * 100);
+    const realOff = Math.max(0, Math.round(((insight.avgPrice - netPrice) / insight.avgPrice) * 100));
+    const rewards = p.platform === "Flipkart" ? `about ${Math.min(50, Math.round(netPrice * 0.02))} SuperCoins`
+      : p.platform === "Amazon" ? `about ₹${Math.round(netPrice * 0.05)} back with Amazon Pay`
+      : p.platform === "Myntra" ? `about ${Math.round(netPrice * 0.04)} points`
+      : `about ₹${Math.round(netPrice * 0.03)} in store points`;
 
     document.getElementById("priceHistoryContent").innerHTML = `
-      <div style="margin-bottom:12px;">
-        <div style="font-size:0.75rem; color:var(--text-muted);">${p.platform} · ${p.sellerBadge} · Trusted rating ★ ${p.bayesianRating || p.rating} (review confidence ${p.wilsonConfidence || 85}%)</div>
-        <div style="font-size:0.96rem; font-weight:700; margin-top:2px; color:var(--navy);">${escapeHtml(p.title)}</div>
-      </div>
+      <h4 class="modal-product">${escapeHtml(p.title)}</h4>
+      <p class="muted">${p.platform}, ${p.sellerBadge}. Rated ★ ${p.rating} by ${p.reviewCount.toLocaleString("en-IN")} people.</p>
 
       <div class="stat-row">
-        <div class="stat-pill"><span>Your Net Price</span><strong>₹${formatInr(netPrice)}</strong></div>
-        <div class="stat-pill"><span>60-Day Lowest</span><strong style="color:var(--trust);">₹${formatInr(insight.minPrice)}</strong></div>
-        <div class="stat-pill"><span>7-Day Estimate</span><strong style="color:var(--indigo);">₹${formatInr(insight.predicted7d)}</strong></div>
-        <div class="stat-pill"><span>Buy-Now Gauge</span><strong style="color:${insight.buyConfidence >= 70 ? "var(--trust)" : "var(--amber)"};">${insight.buyConfidence}%</strong></div>
+        <div class="stat-pill"><span>Price now</span><strong>₹${formatInr(netPrice)}</strong></div>
+        <div class="stat-pill"><span>60-day lowest</span><strong>₹${formatInr(insight.minPrice)}</strong></div>
+        <div class="stat-pill"><span>7-day estimate</span><strong>₹${formatInr(insight.predicted7d)}</strong></div>
+        <div class="stat-pill"><span>Good time to buy</span><strong>${insight.buyConfidence}%</strong></div>
       </div>
 
-      <div class="price-chart-box">${renderDetailedPriceChart(p)}</div>
+      <p class="verdict ${insight.tone}">${insight.verdict}.</p>
+      ${renderDetailedPriceChart(p)}
 
-      <div style="margin-bottom:12px;">
-        <div style="font-size:0.78rem; font-weight:700; margin-bottom:6px; color:var(--navy);">🎟️ Applicable Coupons &amp; Bank Offers (${p.platform})</div>
-        ${coupons.map((c) => `
-          <div class="coupon-row">
-            <div><span class="coupon-code">${c.code}</span> <span style="margin-left:6px; color:var(--navy);">${c.desc}</span></div>
-            <button type="button" class="btn-ghost js-copy-coupon" data-code="${c.code}" style="padding:4px 9px; font-size:0.72rem;">Copy</button>
-          </div>
-        `).join("")}
-      </div>
+      <h4>Is the discount real?</h4>
+      <p>The store shows <strong>${shownOff}% off</strong> the MRP. Against the 60-day average the real discount is <strong>${realOff}%</strong>, so the price is ${priceVsUsual(insight)}. ${insight.isInflatedMrp ? "This MRP looks inflated, so judge by the average price." : "This MRP looks fair."}</p>
 
-      <div class="info-box" style="margin-bottom:12px; font-size:0.8rem; line-height:1.6;">
-        <strong>Buy vs. Wait (price is ${priceVsUsual(insight)}):</strong> <span style="color:${insight.tone === "good" ? "var(--trust)" : "var(--amber)"}; font-weight:700;">${insight.verdict}</span><br/>
-        <strong>🔍 MRP Reality Check:</strong> Advertised ${Math.round(((p.mrp - netPrice) / p.mrp) * 100)}% off MRP · <strong>Real Discount vs 60d Avg: ${Math.max(0, Math.round(((insight.avgPrice - netPrice) / insight.avgPrice) * 100))}%</strong> ${insight.isInflatedMrp ? "(⚠️ Inflated MRP detected — judge by 60d avg)" : "(✓ Genuine pricing)"}<br/>
-        <strong>🎁 Loyalty Rewards Value:</strong> ${p.platform === "Flipkart" ? `~${Math.min(50, Math.round(netPrice * 0.02))} SuperCoins` : p.platform === "Amazon" ? `~₹${Math.round(netPrice * 0.05)} Amazon Pay Back` : p.platform === "Myntra" ? `~${Math.round(netPrice * 0.04)} SuperCoins / Insider Pts` : `~₹${Math.round(netPrice * 0.03)} Store Reward Points`}<br/>
-        ${netPrice >= 1200 ? `<strong>💳 Easy EMI Estimate:</strong> ~₹${formatInr(Math.round(netPrice / 3))}/mo (3m) or ~₹${formatInr(Math.round(netPrice / 6))}/mo (6m)<br/>` : ""}
-        <strong>Review Authenticity:</strong> ${authScore} — <em>"${escapeHtml(p.reviewSummary)}"</em>
-      </div>
-
-      ${!p.sizes.includes("Free Size") ? `
-      <div style="margin-bottom:12px; font-size:0.78rem; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-        <span><strong>Variants / Sizes In Stock:</strong> ${escapeHtml(p.sizes.join(", "))}</span>
-        <button type="button" class="link-subtle" id="btnRestockAlert">🔔 Notify if my size restocks</button>
-      </div>` : ""}
-
-      <div style="margin-bottom:14px;">
-        <div style="font-size:0.76rem; font-weight:700; color:var(--navy); margin-bottom:6px;">💬 Quick Product Q&amp;A</div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
-          <button type="button" class="chip js-pqa" data-q="fit">True to size / specs?</button>
-          <button type="button" class="chip js-pqa" data-q="return">Safe refund?</button>
-          <button type="button" class="chip js-pqa" data-q="fabric">Fabric / Build?</button>
-          <button type="button" class="chip js-pqa" data-q="gift">Good for gifting?</button>
+      <h4>Offers on ${p.platform} (sample)</h4>
+      ${coupons.map((c) => `
+        <div class="coupon-row">
+          <div><span class="coupon-code">${c.code}</span> ${c.desc}</div>
+          <button type="button" class="btn-ghost js-copy-coupon" data-code="${c.code}">Copy code</button>
         </div>
-        <div id="pqaAnswer" style="font-size:0.78rem; color:var(--text-secondary); min-height:20px;"></div>
-      </div>
+      `).join("")}
+      <p class="muted">Rewards: ${rewards}.${netPrice >= 1200 ? ` EMI: about ₹${formatInr(Math.round(netPrice / 3))} a month for 3 months or ₹${formatInr(Math.round(netPrice / 6))} for 6.` : ""}</p>
 
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding-top:8px; border-top:1px solid var(--border);">
-        <div style="font-size:0.8rem; display:flex; align-items:center; gap:8px;">
-          <span>Target Alert: <strong id="modalTargetVal">₹${formatInr(defaultTarget)}</strong></span>
-          <input type="range" id="modalTargetSlider" min="${Math.max(250, Math.round(insight.minPrice * 0.75))}" max="${Math.max(defaultTarget, netPrice)}" step="10" value="${defaultTarget}" style="accent-color:var(--cta);" />
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn-ghost" id="btnLogToVault">🛡️ Log to Return Vault</button>
-          <button type="button" class="btn-ghost" id="btnSetCustomAlert">🔔 Set Price Alert</button>
-          <a href="${buildPlatformUrl(p)}" target="_blank" rel="noopener noreferrer" class="btn-primary js-buy-link" data-id="${p.id}" data-platform="${p.platform}" style="flex:none;">Buy on ${p.platform} ↗</a>
+      <h4>Ask about this product</h4>
+      <div class="chip-row">
+        <button type="button" class="chip js-pqa" data-q="fit">Is the size right?</button>
+        <button type="button" class="chip js-pqa" data-q="return">Can I return it?</button>
+        <button type="button" class="chip js-pqa" data-q="fabric">What is it made of?</button>
+        <button type="button" class="chip js-pqa" data-q="gift">Is it a good gift?</button>
+      </div>
+      <p id="pqaAnswer" aria-live="polite"></p>
+      ${!p.sizes.includes("Free Size") ? `<p>In stock: ${escapeHtml(p.sizes.join(", "))}. <button type="button" class="link-subtle" id="btnRestockAlert">Tell me when my size is back</button></p>` : ""}
+
+      <div class="alert-set">
+        <label class="weight-item">
+          <span>Alert me at <strong id="modalTargetVal">₹${formatInr(defaultTarget)}</strong></span>
+          <input type="range" id="modalTargetSlider" min="${Math.max(250, Math.round(insight.minPrice * 0.75))}" max="${Math.max(defaultTarget, netPrice)}" step="10" value="${defaultTarget}" />
+        </label>
+        <div class="modal-foot">
+          <a href="${buildPlatformUrl(p)}" target="_blank" rel="noopener noreferrer" class="btn-primary js-buy-link" data-id="${p.id}" data-platform="${p.platform}">Buy on ${p.platform}</a>
+          <button type="button" class="btn-ghost" id="btnSetCustomAlert">Set alert</button>
+          <button type="button" class="btn-ghost" id="btnLogToVault">Track return date</button>
         </div>
       </div>
     `;
@@ -919,47 +665,32 @@
       setCustomAlert(p, parseInt(slider.value, 10));
       document.getElementById("priceHistoryModal").classList.remove("open");
     });
-    const vaultBtn = document.getElementById("btnLogToVault");
-    if (vaultBtn) {
-      vaultBtn.addEventListener("click", () => {
-        if (window.ShopSathiPhase2Plus && typeof window.ShopSathiPhase2Plus.logOrder === "function") {
-          window.ShopSathiPhase2Plus.logOrder({
-            title: p.title,
-            platform: p.platform,
-            price: netPrice,
-            returnDays: p.returnDays || 7,
-            warrantyMonths: ["mobile", "earbuds", "laptop", "watch"].includes(p.category) ? 12 : 0
-          });
-          showToast(`🛡️ Logged ${p.brand} to Phase 2 Return & Warranty Vault`);
-        } else {
-          showToast("Vault available in Phase 2 · Return & Warranty tab");
-        }
-      });
-    }
+    document.getElementById("btnLogToVault").addEventListener("click", () => trackReturn(p));
     const restockBtn = document.getElementById("btnRestockAlert");
     if (restockBtn) {
       restockBtn.addEventListener("click", () => {
         state.alerts.unshift({
           id: `rst_${Date.now()}`,
           productId: p.id,
-          title: `[Restock Alert] ${p.title}`,
+          title: `Back in stock: ${p.title}`,
           platform: p.platform,
           currentPrice: netPrice,
           targetPrice: netPrice
         });
         persistState();
-        popBadge(alertCount);
-        showToast(`🔔 Size restock alert enabled for ${p.brand}`);
+        showToast(`Size alert set for ${p.brand}`);
       });
     }
     document.querySelectorAll("#priceHistoryContent .js-pqa").forEach((btn) => {
       btn.addEventListener("click", () => {
         const q = btn.dataset.q;
         const ansBox = document.getElementById("pqaAnswer");
-        if (q === "fit") ansBox.innerHTML = `<strong>Fit / Variant:</strong> ${escapeHtml(p.reviewSummary)} (Options: ${escapeHtml(p.sizes.join(", "))}).`;
-        else if (q === "return") ansBox.innerHTML = p.returnType === "Easy Free Return" ? `<strong>✓ Safe Refund:</strong> ${p.returnDays}-day free doorstep return pickup on ${p.platform}.` : `<strong>⚠️ Note:</strong> ${p.returnDays}-day ${p.returnType} only (not a cash refund).`;
-        else if (q === "fabric") ansBox.innerHTML = `<strong>Specs / Build:</strong> ${escapeHtml(p.fabric)} · Rated ${p.rating}★ across ${p.reviewCount.toLocaleString("en-IN")} buyers.`;
-        else ansBox.innerHTML = `<strong>Gifting:</strong> Arrives by <strong>${formatDeliveryDate(p.deliveryDays)}</strong> · ${p.sellerBadge} (${p.returnDays}d return safety).`;
+        if (q === "fit") ansBox.textContent = `${p.reviewSummary} Options: ${p.sizes.join(", ")}.`;
+        else if (q === "return") ansBox.textContent = p.returnType === "Easy Free Return"
+          ? `Yes. ${p.platform} gives a ${p.returnDays}-day free return with pickup.`
+          : `Only ${returnText(p)}.`;
+        else if (q === "fabric") ansBox.textContent = `${p.fabric}. Rated ${p.rating} stars by ${p.reviewCount.toLocaleString("en-IN")} buyers.`;
+        else ansBox.textContent = `It can arrive by ${formatDeliveryDate(p.deliveryDays)} from a ${p.sellerBadge} listing, with ${returnText(p)}.`;
       });
     });
     document.getElementById("priceHistoryModal").classList.add("open");
@@ -982,127 +713,64 @@
     const isCompared = compareIds.includes(p.id);
     const isSaved = state.wishlist.includes(p.id);
     const isAlerted = state.alerts.some((a) => a.productId === p.id);
-    const platClass = `platform-${p.platform.toLowerCase()}`;
 
     const variantHtml = (p.sizes && p.sizes.length)
-      ? `<div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
-          <span style="font-size:0.72rem; font-weight:700; color:var(--text-muted);">Options:</span>
-          ${p.sizes.map((s) => {
-            const active = currentSlots.size && s.toUpperCase() === currentSlots.size;
-            return `<button type="button" class="variant-chip js-size-chip ${active ? "active" : ""}" data-size="${escapeHtml(s)}">${escapeHtml(s)}</button>`;
-          }).join("")}
-        </div>`
+      ? `<div class="variant-pills"><span class="muted">Options</span>${p.sizes.map((s) => {
+          const active = currentSlots.size && s.toUpperCase() === currentSlots.size;
+          return `<button type="button" class="variant-chip js-size-chip ${active ? "active" : ""}" data-size="${escapeHtml(s)}">${escapeHtml(s)}</button>`;
+        }).join("")}</div>`
       : "";
 
-    const storeSiblings = p.groupId
+    const stores = p.groupId
       ? catalog
           .filter((item) => item.groupId === p.groupId && !item.isSponsored)
           .sort((a, b) => getNetPrice(a) - getNetPrice(b))
       : [];
-    const storeSwitcherHtml = storeSiblings.length > 1
-      ? `<div class="qv-store-switcher">
-          <div style="font-size:0.71rem; font-weight:800; color:var(--navy);">🏪 Switch Store Price (${storeSiblings.length} Listings)</div>
-          <div class="qv-store-list">
-            ${storeSiblings.map((sib, idx) => {
-              const isCur = sib.id === p.id;
-              return `<button type="button" class="qv-store-pill ${isCur ? "active" : "js-qv-switch"}" data-id="${sib.id}" ${isCur ? "disabled" : ""}>
-                <span>${escapeHtml(sib.platform)}</span>
-                <strong style="font-family:var(--font-mono);">₹${formatInr(getNetPrice(sib))}</strong>
-                ${idx === 0 ? `<span style="font-size:0.62rem; opacity:0.9;">(Lowest)</span>` : ""}
-              </button>`;
-            }).join("")}
-          </div>
-        </div>`
+    const storeSwitcherHtml = stores.length > 1
+      ? `<div class="qv-store-list">${stores.map((sib, idx) => {
+          const isCur = sib.id === p.id;
+          return `<button type="button" class="qv-store-pill ${isCur ? "active" : "js-qv-switch"}" data-id="${sib.id}" ${isCur ? "disabled" : ""}>${escapeHtml(sib.platform)} <strong>₹${formatInr(getNetPrice(sib))}</strong>${idx === 0 ? " lowest" : ""}</button>`;
+        }).join("")}</div>`
       : "";
-
-    const axes = [
-      ["Preference Fit", sb.preference, "var(--indigo)"],
-      ["Price Value", sb.price, "var(--trust)"],
-      ["Quality & Spec", sb.quality, "var(--amber)"],
-      ["Speed & Delivery", sb.delivery, "#0284c7"],
-      ["Seller Trust", sb.trust, "#0d9488"]
-    ];
 
     box.innerHTML = `
       <div class="qv-grid">
         <div class="qv-stage">
-          <div style="width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-            <span class="cat-micro-label">${escapeHtml(p.subCategory || p.category)}</span>
-            <span class="star-pill">★ ${p.rating} (${p.reviewCount.toLocaleString("en-IN")})</span>
-          </div>
-          <div class="qv-art-box" aria-hidden="true">
-            ${renderStudioVisual(p.category, p.swatch, `qv-${p.id}`)}
-          </div>
-          <div class="studio-pedestal" style="width:124px; background:${p.swatch || "#4f46e5"};"></div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center;">
-            <span class="studio-color-pill">
-              <span class="swatch-dot" style="background:${p.swatch || "#94a3b8"};"></span>
-              ${escapeHtml(p.color || "Classic")}
-            </span>
-            <span class="studio-color-pill">${escapeHtml(p.fabric || "Standard")}</span>
-          </div>
-          <div style="width:100%; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:6px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.71rem; color:var(--text-secondary);">
-              <span>60-Day Price Curve</span>
-              <strong style="color:var(--indigo);">7d Forecast ₹${formatInr(insight.predicted7d)}</strong>
-            </div>
-            <div style="display:flex; justify-content:center;">${renderPriceSparkline(p.priceHistory60d, 210, 42)}</div>
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span class="deal-gauge-pill ${insight.tone}">${insight.badgeLabel}</span>
-              <span style="font-size:0.7rem; font-weight:700; color:var(--text-muted);">${insight.buyConfidence}% Buy Score</span>
-            </div>
-          </div>
+          ${renderPhoto(p.category)}
+          <p class="muted">Sample photo for this category</p>
+          <h4>Last 60 days</h4>
+          ${renderPriceSparkline(p.priceHistory60d, 240, 48)}
+          <p>${insight.verdict}. 7-day estimate: ₹${formatInr(insight.predicted7d)}.</p>
         </div>
 
-        <div style="display:flex; flex-direction:column; gap:12px;">
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span class="platform-pill ${platClass}">${p.platform}</span>
-            <span class="meta-badge">${escapeHtml(p.sellerBadge)}</span>
-            ${p.isSponsored ? `<span class="sponsored-tag">Sponsored</span>` : `<span class="rank-num top-pick">TOPSIS ${p.matchScore}%</span>`}
-            ${p.isParetoOptimal ? `<span class="pareto-tag">💎 Best Value</span>` : ""}
-          </div>
-
-          <div>
-            <h4 style="font-size:1.08rem; font-weight:800; color:var(--navy); line-height:1.35;">${escapeHtml(p.title)}</h4>
-            <div style="font-size:0.78rem; color:var(--text-secondary); margin-top:3px;">
-              By <strong>${escapeHtml(p.brand)}</strong> · Trusted rating ★ ${p.bayesianRating || p.rating} · Review confidence ${p.wilsonConfidence || 85}%
-            </div>
-          </div>
-
-          <div class="price-row" style="padding:10px 12px; background:var(--bg); border:1px solid var(--border); border-radius:12px;">
-            <span class="eff-price" style="font-size:1.35rem;">₹${formatInr(netPrice)}</span>
-            <span class="mrp">₹${formatInr(p.mrp)}</span>
-            <span class="save-tag">${discountPct}% off${bankSave > 0 ? ` · Extra ₹${formatInr(bankSave)} card off` : ""}</span>
-          </div>
-
+        <div class="qv-info">
+          <h4 class="modal-product">${escapeHtml(p.title)}</h4>
+          <p class="muted">${escapeHtml(p.brand)} on ${p.platform}, ${escapeHtml(p.sellerBadge)}</p>
+          <p class="price-row"><span class="eff-price">₹${formatInr(netPrice)}</span> <span class="mrp">₹${formatInr(p.mrp)}</span> <span class="save-tag">${discountPct}% off</span></p>
+          ${bankSave > 0 ? `<p class="muted">Includes ₹${formatInr(bankSave)} card or UPI discount</p>` : ""}
           ${storeSwitcherHtml}
           ${variantHtml}
 
-          <div class="info-box" style="padding:10px 12px; display:flex; flex-direction:column; gap:6px;">
-            <div style="font-size:0.72rem; font-weight:800; color:var(--navy);">🧠 5-Axis TOPSIS Breakdown</div>
-            ${axes.map(([label, val, col]) => `
-              <div class="xray-row">
-                <span style="font-size:0.7rem; color:var(--text-secondary);">${label}</span>
-                <div class="xray-bar-bg"><div class="xray-bar-fill" style="width:${val}%; background:${col};"></div></div>
-                <span class="xray-val">${val}</span>
-              </div>
-            `).join("")}
-          </div>
+          <dl class="facts">
+            <div><dt>Rating</dt><dd>★ ${p.rating} from ${p.reviewCount.toLocaleString("en-IN")} reviews</dd></div>
+            <div><dt>Arrives</dt><dd>${formatDeliveryDate(p.deliveryDays)}</dd></div>
+            <div><dt>Returns</dt><dd>${returnText(p)}</dd></div>
+            <div><dt>Colour</dt><dd>${escapeHtml(p.color || "Standard")}</dd></div>
+            <div><dt>Details</dt><dd>${escapeHtml(p.fabric || "Standard")}</dd></div>
+            <div><dt>Reviews say</dt><dd>${escapeHtml(p.reviewSummary)}</dd></div>
+          </dl>
 
-          <div class="pros-cons" style="font-size:0.76rem; line-height:1.5;">
-            <div><strong style="color:var(--trust);">✓ Why Buy:</strong> ${escapeHtml(p.rationale)}</div>
-            <div><strong style="color:var(--text-secondary);">🛡️ Policy & ETA:</strong> Arrives <strong>${formatDeliveryDate(p.deliveryDays)}</strong> · ${p.returnDays}-day ${escapeHtml(p.returnType)}</div>
-            <div><strong style="color:var(--text-muted);">💬 Buyer Summary:</strong> ${escapeHtml(p.reviewSummary)}</div>
-          </div>
+          <h4>${p.isSponsored ? "Sponsored sample" : `${p.matchScore}% match`}${p.isParetoOptimal ? ` <span class="pareto-tag">Best Value</span>` : ""}</h4>
+          ${scoreBars(sb)}
 
-          <div style="display:flex; gap:8px; flex-wrap:wrap; padding-top:4px;">
-            <a href="${buildPlatformUrl(p)}" target="_blank" rel="noopener noreferrer" class="btn-primary js-buy-link" data-id="${p.id}" data-platform="${p.platform}" style="min-width:165px;">Buy on ${p.platform} ↗</a>
-            <button type="button" class="btn-ghost js-qv-cart ${inCart ? "selected" : ""}" data-id="${p.id}">${inCart ? "✓ In Cart" : "+ Add to Cart"}</button>
-            <button type="button" class="btn-ghost js-qv-heart ${isSaved ? "selected" : ""}" data-id="${p.id}">${isSaved ? "♥ Saved" : "♡ Save"}</button>
-            <button type="button" class="btn-ghost js-qv-alert ${isAlerted ? "selected" : ""}" data-id="${p.id}">${isAlerted ? "🔔 Watching" : "🔔 Watch Price"}</button>
-            <button type="button" class="btn-ghost js-qv-compare ${isCompared ? "selected" : ""}" data-id="${p.id}">${isCompared ? "✓ Comparing" : "+ Compare"}</button>
-            <button type="button" class="btn-ghost js-qv-forecast" data-id="${p.id}">📈 Full 60d Forecast</button>
-            <button type="button" class="btn-ghost js-qv-vault" data-id="${p.id}">🛡️ Log to Vault</button>
+          <div class="qv-actions">
+            <a href="${buildPlatformUrl(p)}" target="_blank" rel="noopener noreferrer" class="btn-primary js-buy-link" data-id="${p.id}" data-platform="${p.platform}">Buy on ${p.platform}</a>
+            <button type="button" class="btn-ghost js-qv-cart ${inCart ? "selected" : ""}" data-id="${p.id}">${inCart ? "In cart" : "Add to cart"}</button>
+            <button type="button" class="btn-ghost js-qv-compare ${isCompared ? "selected" : ""}" data-id="${p.id}">${isCompared ? "In compare" : "Compare"}</button>
+            <button type="button" class="btn-ghost js-qv-heart ${isSaved ? "selected" : ""}" data-id="${p.id}">${isSaved ? "Saved" : "Save"}</button>
+            <button type="button" class="btn-ghost js-qv-alert ${isAlerted ? "selected" : ""}" data-id="${p.id}">${isAlerted ? "Alert on" : "Price alert"}</button>
+            <button type="button" class="btn-ghost js-qv-forecast" data-id="${p.id}">Price history</button>
+            <button type="button" class="btn-ghost js-qv-vault" data-id="${p.id}">Track return date</button>
           </div>
         </div>
       </div>
@@ -1112,8 +780,6 @@
 
   function setCustomAlert(product, targetPrice) {
     const eff = getNetPrice(product);
-    const removed = state.alerts.find((a) => a.productId === product.id);
-    if (removed) deleteAlertOnServer(removed);
     state.alerts = state.alerts.filter((a) => a.productId !== product.id);
     const newAlert = {
       id: `al_${Date.now()}`,
@@ -1125,29 +791,25 @@
     };
     state.alerts.unshift(newAlert);
     persistState();
-    popBadge(alertCount);
     renderResults();
-    syncAlertToServer(newAlert);
-    showToast(`Alert set: ${product.brand} @ ₹${formatInr(targetPrice)}`);
+    showToast(`Alert set for ${product.brand} at ₹${formatInr(targetPrice)}`);
   }
 
   // Unified Multi-Store Budget Cart
   function toggleCart(productId) {
     if (state.cart.includes(productId)) {
       state.cart = state.cart.filter((id) => id !== productId);
-      showToast("Removed from Budget Cart", () => {
+      showToast("Removed from cart", () => {
         if (!state.cart.includes(productId)) state.cart.unshift(productId);
         persistState();
-        popBadge(cartCount);
         renderResults();
-        showToast("🛒 Restored to Budget Cart");
+        showToast("Back in your cart");
       });
     } else {
       state.cart.unshift(productId);
-      showToast("Added to Multi-Store Budget Cart");
+      showToast("Added to cart");
     }
     persistState();
-    popBadge(cartCount);
     renderResults();
   }
 
@@ -1157,92 +819,60 @@
     const totalNet = items.reduce((sum, p) => sum + getNetPrice(p), 0);
     const totalMrp = items.reduce((sum, p) => sum + p.mrp, 0);
     const totalSave = Math.max(0, totalMrp - totalNet);
-    const pct = Math.min(100, Math.round((totalNet / Math.max(500, state.cartBudget)) * 100));
-    const overBudget = totalNet > state.cartBudget;
-
-    const knapsackBanner = `
-      <div class="info-box" style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; border-color:rgba(79,70,229,0.28); background:var(--indigo-soft);">
-        <div style="font-size:0.78rem; color:var(--navy);">
-          <strong>🎒 Budget Auto-Builder:</strong> Picks the best-value set of products under <strong>₹${formatInr(state.cartBudget)}</strong>.
-        </div>
-        <button type="button" class="btn-navy" id="btnAutoKnapsackCart" style="padding:6px 12px; font-size:0.74rem;">⚡ Auto-Optimize Cart</button>
-      </div>
-    `;
-
-    if (!items.length) {
-      box.innerHTML = `
-        ${knapsackBanner}
-        <p style="font-size:0.84rem; color:var(--text-muted);">Aapka multi-store budget cart abhi khaali hai. Kisi bhi product card par <strong>+ Cart</strong> dabakar items jodein ya upar <strong>⚡ Auto-Optimize Cart</strong> chalayein.</p>
-      `;
-      const autoBtn = document.getElementById("btnAutoKnapsackCart");
-      if (autoBtn) autoBtn.addEventListener("click", applyKnapsackToCart);
-      return;
-    }
+    const fillPct = () => Math.min(100, Math.round((totalNet / Math.max(500, state.cartBudget)) * 100));
 
     box.innerHTML = `
-      ${knapsackBanner}
-      <div class="info-box" style="margin-bottom:14px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-          <div style="font-size:0.82rem;">
-            <strong>Cart Total: ₹${formatInr(totalNet)}</strong> / Target Budget: <strong id="cartBudgetVal">₹${formatInr(state.cartBudget)}</strong>
-          </div>
-          <span id="cartBudgetStatus" style="font-size:0.75rem; font-weight:700; color:${overBudget ? "var(--rose)" : "var(--trust)"};">
-            ${overBudget ? `₹${formatInr(totalNet - state.cartBudget)} over budget` : `₹${formatInr(state.cartBudget - totalNet)} left · Saving ₹${formatInr(totalSave)} vs MRP`}
-          </span>
-        </div>
-        <div style="height:8px; background:var(--border); border-radius:999px; overflow:hidden; margin-bottom:10px;">
-          <div id="cartBudgetFill" style="width:${pct}%; height:100%; background:${overBudget ? "var(--rose)" : "var(--trust)"}; transition:width 0.25s ease;"></div>
-        </div>
-        <div style="display:flex; align-items:center; gap:8px; font-size:0.76rem; color:var(--text-secondary);">
-          <span>Adjust Budget:</span>
-          <input type="range" id="cartBudgetSlider" min="1000" max="65000" step="250" value="${state.cartBudget}" style="flex:1; accent-color:var(--cta);" />
-        </div>
+      <label class="weight-item">
+        <span>Your budget <strong id="cartBudgetVal">₹${formatInr(state.cartBudget)}</strong></span>
+        <input type="range" id="cartBudgetSlider" min="1000" max="65000" step="250" value="${state.cartBudget}" />
+      </label>
+      ${items.length ? `
+      <div class="cart-total">
+        <strong>Total ₹${formatInr(totalNet)}</strong>
+        <span id="cartBudgetStatus" class="${totalNet > state.cartBudget ? "over" : ""}">${cartStatusText(totalNet, totalSave)}</span>
       </div>
-
+      <div class="bar"><div id="cartBudgetFill" class="${totalNet > state.cartBudget ? "over" : ""}" style="width:${fillPct()}%;"></div></div>
       ${items.map((p) => `
         <div class="list-item">
           <div class="list-item-main">
-            <div class="mini-studio-thumb" aria-hidden="true">${getCategorySvgIcon(p.category, p.swatch, `cart-${p.id}`)}</div>
-            <div style="min-width:0;">
-              <strong class="js-quickview-btn" data-id="${p.id}" style="cursor:pointer;">${escapeHtml(p.title)}</strong>
-              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:3px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                <span class="platform-pill platform-${p.platform.toLowerCase()}" style="padding:1px 7px; font-size:0.65rem;">${p.platform}</span>
-                <strong style="color:var(--trust);">₹${formatInr(getNetPrice(p))}</strong> · ↩️ ${p.returnDays}d return
-              </div>
+            <div class="thumb">${renderPhoto(p.category)}</div>
+            <div>
+              <button type="button" class="link-title js-quickview-btn" data-id="${p.id}">${escapeHtml(p.title)}</button>
+              <p class="muted">₹${formatInr(getNetPrice(p))} on ${p.platform}, ${returnText(p)}</p>
             </div>
           </div>
-          <div style="display:flex; gap:6px; flex-shrink:0;">
-            <a href="${buildPlatformUrl(p)}" target="_blank" rel="noopener noreferrer" class="btn-primary js-buy-link" data-id="${p.id}" data-platform="${p.platform}" style="flex:none; padding:6px 11px;">Checkout ↗</a>
-            <button class="btn-ghost js-del-cart" data-id="${p.id}" style="color:var(--rose);">Remove</button>
+          <div class="item-actions">
+            <a href="${buildPlatformUrl(p)}" target="_blank" rel="noopener noreferrer" class="btn-ghost js-buy-link" data-id="${p.id}" data-platform="${p.platform}">Buy</a>
+            <button type="button" class="btn-ghost danger js-del-cart" data-id="${p.id}">Remove</button>
           </div>
         </div>
-      `).join("")}
-      <div style="margin-top:12px; display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
-        ${items.length >= 2 ? `<button type="button" class="btn-navy" id="btnCompareCartItems">📊 Compare Cart Items</button>` : ""}
-        <button type="button" class="nav-btn wa-accent" id="btnShareCartWa">📤 Copy Cart Plan for WhatsApp</button>
+      `).join("")}` : `
+      <p class="empty">Aapka cart abhi khaali hai. Kisi product par <strong>Add to cart</strong> dabaiye, ya neeche wale button se budget ke hisaab se cart banwa lijiye.</p>`}
+      <div class="modal-foot">
+        <button type="button" class="btn-primary" id="btnAutoKnapsackCart">Build a cart for ₹${formatInr(state.cartBudget)}</button>
+        ${items.length >= 2 ? `<button type="button" class="btn-ghost" id="btnCompareCartItems">Compare these</button>` : ""}
+        ${items.length ? `<button type="button" class="btn-ghost" id="btnShareCartWa">Copy for WhatsApp</button>` : ""}
       </div>
     `;
 
-    document.getElementById("btnAutoKnapsackCart").addEventListener("click", applyKnapsackToCart);
+    const autoBtn = document.getElementById("btnAutoKnapsackCart");
+    autoBtn.addEventListener("click", applyKnapsackToCart);
     const budgetSliderEl = document.getElementById("cartBudgetSlider");
     budgetSliderEl.addEventListener("input", (e) => {
       state.cartBudget = parseInt(e.target.value, 10);
       knapsackBudget = state.cartBudget;
-      const valEl = document.getElementById("cartBudgetVal");
+      document.getElementById("cartBudgetVal").textContent = `₹${formatInr(state.cartBudget)}`;
+      autoBtn.textContent = `Build a cart for ₹${formatInr(state.cartBudget)}`;
       const statusEl = document.getElementById("cartBudgetStatus");
       const fillEl = document.getElementById("cartBudgetFill");
       const isOver = totalNet > state.cartBudget;
-      const barPct = Math.min(100, Math.round((totalNet / Math.max(500, state.cartBudget)) * 100));
-      if (valEl) valEl.textContent = `₹${formatInr(state.cartBudget)}`;
       if (statusEl) {
-        statusEl.style.color = isOver ? "var(--rose)" : "var(--trust)";
-        statusEl.textContent = isOver
-          ? `₹${formatInr(totalNet - state.cartBudget)} over budget`
-          : `₹${formatInr(state.cartBudget - totalNet)} left · Saving ₹${formatInr(totalSave)} vs MRP`;
+        statusEl.classList.toggle("over", isOver);
+        statusEl.textContent = cartStatusText(totalNet, totalSave);
       }
       if (fillEl) {
-        fillEl.style.width = `${barPct}%`;
-        fillEl.style.background = isOver ? "var(--rose)" : "var(--trust)";
+        fillEl.style.width = `${fillPct()}%`;
+        fillEl.classList.toggle("over", isOver);
       }
     });
     budgetSliderEl.addEventListener("change", () => {
@@ -1258,13 +888,16 @@
         openCompareModal();
       });
     }
-    document.getElementById("btnShareCartWa").addEventListener("click", () => {
-      const txt = "🛒 *My ShopSathi Shopping Plan* (Budget: ₹" + formatInr(state.cartBudget) + "):\n" +
-        items.map((p, i) => `${i + 1}. ${p.brand} (${p.platform}) — ₹${formatInr(getNetPrice(p))}`).join("\n") +
-        `\n\n*Total: ₹${formatInr(totalNet)}* (Saving ₹${formatInr(totalSave)} vs MRP)`;
-      if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
-      showToast("📤 Cart plan copied for WhatsApp!");
-    });
+    const shareBtn = document.getElementById("btnShareCartWa");
+    if (shareBtn) {
+      shareBtn.addEventListener("click", () => {
+        const txt = `*My ShopSathi cart* (budget ₹${formatInr(state.cartBudget)})\n` +
+          items.map((p, i) => `${i + 1}. ${p.brand} (${p.platform}): ₹${formatInr(getNetPrice(p))}`).join("\n") +
+          `\n\n*Total: ₹${formatInr(totalNet)}*, saving ₹${formatInr(totalSave)} against MRP`;
+        if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+        showToast("Cart copied for WhatsApp");
+      });
+    }
   }
 
   function applyKnapsackToCart() {
@@ -1276,27 +909,26 @@
       priceFn: getNetPrice
     });
     if (!opt.items.length) {
-      showToast("Budget too low for multi-item bundle — try ₹1,250+");
+      showToast("This budget is too low. Try ₹1,250 or more.");
       return;
     }
     state.cart = opt.items.map((p) => p.id);
     persistState();
-    popBadge(cartCount);
     renderResults();
     renderCartModal();
-    showToast(`🎒 Budget cart ready: ${opt.items.length} items (₹${formatInr(opt.totalCost)}, saving ₹${formatInr(opt.totalSavings)})!`);
+    showToast(`Cart ready: ${opt.items.length} products for ₹${formatInr(opt.totalCost)}`);
   }
 
   function renderQuickRecentChips() {
     const container = document.getElementById("quickPrompts");
     if (!container || !state.recentSearches.length) return;
-    container.innerHTML = state.recentSearches.slice(0, 3).map((q) => {
-      const label = q.length > 26 ? q.slice(0, 26) + "…" : q;
-      return `<button class="chip" data-query="${escapeHtml(q)}">🕒 ${escapeHtml(label)}</button>`;
+    container.innerHTML = `<span class="muted">Recent</span>` + state.recentSearches.slice(0, 3).map((q) => {
+      const label = q.length > 30 ? q.slice(0, 30) + "…" : q;
+      return `<button type="button" class="chip" data-query="${escapeHtml(q)}">${escapeHtml(label)}</button>`;
     }).join("");
   }
 
-  // Visual Photo Color Analyzer
+  // Photo search: finds the main colour only
   function classifyRgbColor(r, g, b) {
     if (r > 205 && g > 205 && b > 205) return "white";
     if (r < 65 && g < 65 && b < 65) return "black";
@@ -1328,20 +960,17 @@
         const query = `${detectedColor} ${cat}`;
 
         document.getElementById("visualPreviewResult").innerHTML = `
-          <div class="info-box" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <img src="${ev.target.result}" alt="Uploaded" style="width:48px; height:48px; object-fit:cover; border-radius:9px; border:1px solid var(--border);" />
-              <div style="font-size:0.8rem;">
-                <strong>Detected Tone:</strong> <span style="text-transform:capitalize;">${detectedColor}</span>
-                <div style="color:var(--text-muted); font-size:0.74rem;">Category: ${escapeHtml(cat)}</div>
-              </div>
+          <div class="list-item">
+            <div class="list-item-main">
+              <div class="thumb"><img class="photo" src="${ev.target.result}" alt="Your photo" /></div>
+              <p>Main colour: <strong>${detectedColor}</strong><br/><span class="muted">${CATEGORY_NAMES[cat]}</span></p>
             </div>
-            <button type="button" class="btn-primary" id="btnApplyVisualSearch" style="flex:none; padding:8px 14px;">Find Matches ↗</button>
+            <button type="button" class="btn-primary" id="btnApplyVisualSearch">Find matches</button>
           </div>
         `;
         document.getElementById("btnApplyVisualSearch").addEventListener("click", () => {
           document.getElementById("visualModal").classList.remove("open");
-          handleUserQuery(`Visual photo match: ${query}`);
+          handleUserQuery(`Photo match: ${query}`);
         });
       };
       img.src = ev.target.result;
@@ -1373,23 +1002,23 @@
     if (!activeFiltersBar) return;
     const chips = [];
     const cat = filterCategory.value !== "all" ? filterCategory.value : currentSlots.category;
-    if (cat) chips.push({ key: "category", label: `Category: ${cat}` });
+    if (cat) chips.push({ key: "category", label: CATEGORY_NAMES[cat] || cat });
     const maxSlider = parseInt(filterBudget.value, 10);
     const maxBudget = maxSlider < 60000 ? maxSlider : currentSlots.maxPrice;
-    if (maxBudget) chips.push({ key: "budget", label: `Budget ≤ ₹${formatInr(maxBudget)}` });
-    if (currentSlots.size) chips.push({ key: "size", label: `Size: ${currentSlots.size}` });
-    if (currentSlots.colors && currentSlots.colors.length) chips.push({ key: "colors", label: `Color: ${currentSlots.colors.join(", ")}` });
+    if (maxBudget) chips.push({ key: "budget", label: `Up to ₹${formatInr(maxBudget)}` });
+    if (currentSlots.size) chips.push({ key: "size", label: `Size ${currentSlots.size}` });
+    if (currentSlots.colors && currentSlots.colors.length) chips.push({ key: "colors", label: currentSlots.colors.join(", ") });
     if (parseInt(filterMaxDays.value, 10) > 0 || currentSlots.maxDeliveryDays) {
       const d = parseInt(filterMaxDays.value, 10) || currentSlots.maxDeliveryDays;
-      chips.push({ key: "delivery", label: `Delivery ≤ ${d}d` });
+      chips.push({ key: "delivery", label: `Within ${d} days` });
     }
-    if (filterEasyReturn.checked || currentSlots.easyReturnOnly) chips.push({ key: "return", label: "Safe Refund Only" });
-    if (dealRadarOnly) chips.push({ key: "dealRadar", label: "🔥 60-Day Lows" });
-    if (savedOnly) chips.push({ key: "saved", label: "♥ Saved Wishlist" });
-    if (selectedBankCard !== "none") chips.push({ key: "bank", label: `Card: ${selectedBankCard.toUpperCase()}` });
-    if (quickSearchInput && quickSearchInput.value.trim()) chips.push({ key: "search", label: `Search: "${quickSearchInput.value.trim()}"` });
-    if (activePlatforms.length < 6) chips.push({ key: "platforms", label: `Stores: ${activePlatforms.length}/6` });
-    if (customWeights) chips.push({ key: "weights", label: "Custom TOPSIS Weights" });
+    if (filterEasyReturn.checked || currentSlots.easyReturnOnly) chips.push({ key: "return", label: "Free returns" });
+    if (dealRadarOnly) chips.push({ key: "dealRadar", label: "Near 60-day low" });
+    if (savedOnly) chips.push({ key: "saved", label: "Saved" });
+    if (selectedBankCard !== "none") chips.push({ key: "bank", label: `${selectedBankCard.toUpperCase()} offer` });
+    if (quickSearchInput && quickSearchInput.value.trim()) chips.push({ key: "search", label: `"${quickSearchInput.value.trim()}"` });
+    if (activePlatforms.length < 6) chips.push({ key: "platforms", label: `${activePlatforms.length} of 6 stores` });
+    if (customWeights) chips.push({ key: "weights", label: "Your own weights" });
 
     if (!chips.length) {
       activeFiltersBar.style.display = "none";
@@ -1399,9 +1028,9 @@
 
     activeFiltersBar.style.display = "flex";
     activeFiltersBar.innerHTML = `
-      <span style="font-size:0.72rem; font-weight:700; color:var(--text-muted);">Active Filters:</span>
-      ${chips.map((c) => `<button type="button" class="active-filter-chip" data-clear="${c.key}">${escapeHtml(c.label)} <span>✕</span></button>`).join("")}
-      <button type="button" class="link-subtle" id="btnClearAllActiveFilters" style="margin-left:auto;">Clear All</button>
+      <span class="muted">Filters</span>
+      ${chips.map((c) => `<button type="button" class="active-filter-chip" data-clear="${c.key}" aria-label="Remove filter: ${escapeHtml(c.label)}">${escapeHtml(c.label)} <span aria-hidden="true">×</span></button>`).join("")}
+      <button type="button" class="link-subtle" id="btnClearAllActiveFilters">Clear all</button>
     `;
   }
 
@@ -1413,163 +1042,84 @@
     const bankOff = getBankDiscount(p);
     const netPrice = getNetPrice(p);
     const discountPct = Math.round(((p.mrp - netPrice) / p.mrp) * 100);
-    const savedRs = Math.max(0, p.mrp - netPrice);
-    const productUrl = buildPlatformUrl(p);
     const insight = p.priceInsight || Engine.getPriceInsight(p);
     const sb = p.scoreBreakdown || { preference: 75, price: 75, quality: 75, delivery: 75, trust: 75 };
-    const vsAvgDelta = insight.avgPrice - netPrice;
+    const belowAvg = insight.avgPrice - netPrice;
 
     let siblingHtml = "";
     if (p.siblings && p.siblings.length > 0) {
-      const cheapest = [...p.siblings, { platform: p.platform, effectivePrice: netPrice }]
-        .sort((a, b) => a.effectivePrice - b.effectivePrice)[0];
       const sibIds = [p.id, ...p.siblings.map((s) => s.id)].slice(0, 3).join(",");
       siblingHtml = `
-        <div class="sibling-note">
-          <span>Also on ${p.siblings.map((s) => `${s.platform} ₹${formatInr(s.effectivePrice)}`).join(", ")} · <strong style="color:var(--trust);">Best: ${cheapest.platform}</strong></span>
-          <button type="button" class="sibling-compare-btn js-compare-bundle" data-ids="${sibIds}">Compare ⚖️</button>
-        </div>
+        <p class="sibling-note">Also ${p.siblings.map((s) => `₹${formatInr(s.effectivePrice)} on ${s.platform}`).join(", ")}. <button type="button" class="link-subtle js-compare-bundle" data-ids="${sibIds}">Compare stores</button></p>
       `;
     }
 
-    const watchOut = bankOff > 0
-      ? `Includes ₹${formatInr(bankOff)} extra ${selectedBankCard.toUpperCase()} bank discount`
+    const priceNote = bankOff > 0
+      ? `Includes ₹${formatInr(bankOff)} ${selectedBankCard.toUpperCase()} offer`
       : p.shippingFee > 0
-        ? `Adds ₹${p.shippingFee} shipping`
-        : p.returnType !== "Easy Free Return"
-          ? `${p.returnType} only`
-          : vsAvgDelta >= 80
-            ? `₹${formatInr(vsAvgDelta)} below 60d avg · 7d estimate: ₹${formatInr(insight.predicted7d)}`
-            : insight.tone === "wait"
-              ? `60d low was ₹${formatInr(insight.minPrice)} (7d estimate: ₹${formatInr(insight.predicted7d)})`
-              : `7d estimate: ₹${formatInr(insight.predicted7d)} · Zero hidden fees`;
-
-    const platClass = `plat-${(p.platform || "").toLowerCase()}`;
-    const catClass = `cat-${(p.category || "kurta").toLowerCase()}`;
+        ? `Includes ₹${p.shippingFee} delivery charge`
+        : belowAvg >= 80
+          ? `₹${formatInr(belowAvg)} below the 60-day average`
+          : insight.tone === "wait"
+            ? `Was ₹${formatInr(insight.minPrice)} in the last 60 days`
+            : `7-day estimate ₹${formatInr(insight.predicted7d)}`;
 
     const variantPillsHtml = (p.sizes && p.sizes.length && !p.sizes.includes("Free Size"))
       ? `<div class="variant-pills">${p.sizes.slice(0, 4).map((s) => {
           const isSizeActive = currentSlots.size && s.toUpperCase() === currentSlots.size;
-          return `<button type="button" class="variant-chip js-size-chip ${isSizeActive ? "active" : ""}" data-size="${escapeHtml(s)}" title="Filter by ${escapeHtml(s)}">${escapeHtml(s)}</button>`;
-        }).join("")}${p.sizes.length > 4 ? `<span class="variant-chip">+${p.sizes.length - 4}</span>` : ""}</div>`
+          return `<button type="button" class="variant-chip js-size-chip ${isSizeActive ? "active" : ""}" data-size="${escapeHtml(s)}" aria-label="Show size ${escapeHtml(s)} only">${escapeHtml(s)}</button>`;
+        }).join("")}${p.sizes.length > 4 ? `<span class="muted">and ${p.sizes.length - 4} more</span>` : ""}</div>`
       : "";
 
+    const rankHtml = isSponsoredCard
+      ? `<span class="sponsored-tag">Sponsored</span>`
+      : `<span class="rank-num">${rankIdx === 0 ? "Best pick" : `No. ${rankIdx + 1}`}</span>${p.isParetoOptimal ? `<span class="pareto-tag">Best Value</span>` : ""}
+         <button type="button" class="match-btn js-xray-toggle"><span class="match-ring">${p.matchScore}%</span> match</button>`;
+
     return `
-      <article class="product-card ${catClass} ${isSponsoredCard ? "sponsored" : ""} ${!isSponsoredCard && rankIdx === 0 ? "rank-top" : ""}" style="animation-delay:${Math.min(rankIdx * 45, 280)}ms;">
-        <div class="card-visual js-studio-stage" data-id="${p.id}" title="Click for Studio Quick-View">
-          <div class="studio-top-row">
-            <div class="rank-ribbon">
-              <span class="cat-micro-label">${escapeHtml(p.subCategory || p.category)}</span>
-              <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-                ${isSponsoredCard ? `<span class="sponsored-tag">Sponsored</span>` : `<span class="rank-num ${rankIdx === 0 ? "top-pick" : ""}">${rankIdx === 0 ? "🏆 #1 Best Pick" : `#${rankIdx + 1} TOPSIS`}</span>`}
-                ${p.isParetoOptimal ? `<span class="pareto-tag">💎 Best Value</span>` : ""}
-              </div>
-            </div>
-            <div class="visual-badges">
-              <span class="platform-pill ${platClass}">${p.platform}</span>
-              ${!isSponsoredCard ? renderMatchRing(p.matchScore) : ""}
-            </div>
-          </div>
-
-          <div class="studio-stage-center">
-            <div class="studio-art-wrap" aria-hidden="true">
-              ${renderStudioVisual(p.category, p.swatch, p.id)}
-            </div>
-            <div class="studio-pedestal" style="background:${p.swatch || "#4f46e5"};"></div>
-          </div>
-
-          <div class="studio-bottom-row">
-            <span class="studio-color-pill">
-              <span class="swatch-dot" style="background:${p.swatch || "#94a3b8"};" title="${escapeHtml(p.color)}"></span>
-              ${escapeHtml(p.color || "Classic")}
-            </span>
-            <div class="studio-pill-group">
-              <button type="button" class="studio-alert-btn js-quick-alert ${isAlerted ? "alerted" : ""}" data-id="${p.id}" aria-label="${isAlerted ? "Remove Price Alert" : "Set 1-Tap Price Alert"}" title="${isAlerted ? "Watching Price Drop (click to remove)" : "1-Tap Price Drop Alert"}">🔔</button>
-              <button type="button" class="studio-heart-btn js-heart-btn ${isSaved ? "saved" : ""}" data-id="${p.id}" aria-label="${isSaved ? "Remove from Wishlist" : "Save to Wishlist"}" title="${isSaved ? "Saved in Wishlist" : "Save to Wishlist"}">${isSaved ? "♥" : "♡"}</button>
-              <button type="button" class="studio-qv-pill js-quickview-btn" data-id="${p.id}" aria-label="Quick view ${escapeHtml(p.title)}">Quick View ↗</button>
-            </div>
-          </div>
-        </div>
-
+      <article class="product-card ${isSponsoredCard ? "sponsored" : ""} ${!isSponsoredCard && rankIdx === 0 ? "rank-top" : ""}">
+        <div class="card-visual js-studio-stage" data-id="${p.id}">${renderPhoto(p.category)}</div>
         <div class="card-body">
-          <div>
-            <div class="product-title js-quickview-btn" data-id="${p.id}" style="cursor:pointer;" title="Open Quick View">${escapeHtml(p.title)}</div>
-            <div class="product-sub">${escapeHtml(p.brand)} · ${escapeHtml(p.fabric)}</div>
-            ${variantPillsHtml}
-          </div>
+          <div class="rank-ribbon">${rankHtml}</div>
+          <h3 class="product-title"><button type="button" class="link-title js-quickview-btn" data-id="${p.id}">${escapeHtml(p.title)}</button></h3>
+          <p class="product-sub">${escapeHtml(p.brand)}, ${escapeHtml(p.color || p.fabric)}</p>
+          ${variantPillsHtml}
 
-          <div class="price-stars-block">
-            <div class="price-row">
-              <span class="eff-price">₹${formatInr(netPrice)}</span>
-              <span class="mrp">₹${formatInr(p.mrp)}</span>
-              <span class="save-tag">${discountPct}% off · Save ₹${formatInr(savedRs)}</span>
+          <div class="price-row">
+            <span class="eff-price">₹${formatInr(netPrice)}</span>
+            <span class="mrp">₹${formatInr(p.mrp)}</span>
+            <span class="save-tag">${discountPct}% off</span>
+          </div>
+          <div class="deal-row">
+            <div>
+              <span class="deal-gauge-pill ${insight.tone}">${insight.badgeLabel}</span>
+              <p class="muted">${priceNote}</p>
             </div>
-            <span class="star-pill" title="Trusted rating: ${p.bayesianRating}★ | Review confidence: ${p.wilsonConfidence}%">★ ${p.rating} (${p.reviewCount.toLocaleString("en-IN")})</span>
+            <button type="button" class="spark-btn js-history-btn" data-id="${p.id}" aria-label="Price history of ${escapeHtml(p.title)}">${renderPriceSparkline(p.priceHistory60d, 72, 28)}</button>
           </div>
 
-          <div class="deal-meta-strip">
-            <span class="deal-gauge-pill ${insight.tone}">${insight.badgeLabel} · ${insight.buyConfidence}%</span>
-            <span class="js-history-btn" data-id="${p.id}" style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;" title="Click for 60-day price history and 7-day estimate">
-              ${renderPriceSparkline(p.priceHistory60d, 64, 18)}
-            </span>
-            <span style="font-size:0.72rem; color:var(--text-secondary);">🚚 <strong>${formatDeliveryDate(p.deliveryDays)}</strong></span>
-          </div>
-
-          <div class="pros-cons">
-            <div><strong style="color:var(--trust);">✓ Pro:</strong> ${escapeHtml(p.rationale)}</div>
-            <div><strong style="color:var(--text-muted);">• Intel:</strong> ${escapeHtml(watchOut)}</div>
-          </div>
-
+          <dl class="facts">
+            <div><dt>Rating</dt><dd>★ ${p.rating} <span class="muted">(${p.reviewCount.toLocaleString("en-IN")})</span></dd></div>
+            <div><dt>Arrives</dt><dd>${formatDeliveryDate(p.deliveryDays)}</dd></div>
+            <div><dt>Returns</dt><dd>${returnText(p)}</dd></div>
+          </dl>
           ${!isSponsoredCard ? `
-          <div class="mini-xray-strip js-xray-toggle" title="5-Axis TOPSIS Profile (Style · Price · Quality · Speed · Trust) — Click to expand">
-            <div class="mini-xray-seg"><span style="width:${sb.preference}%; background:#7c3aed;"></span></div>
-            <div class="mini-xray-seg"><span style="width:${sb.price}%; background:#059669;"></span></div>
-            <div class="mini-xray-seg"><span style="width:${sb.quality}%; background:#d97706;"></span></div>
-            <div class="mini-xray-seg"><span style="width:${sb.delivery}%; background:#0284c7;"></span></div>
-            <div class="mini-xray-seg"><span style="width:${sb.trust}%; background:#0d9488;"></span></div>
-          </div>` : ""}
-
-          <!-- Expandable Color-Coded TOPSIS X-Ray Panel -->
           <div class="xray-panel">
-            <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--navy); margin-bottom:2px;">
-              <span>🧠 TOPSIS score: ${p.topsisCloseness}</span>
-              <span style="color:var(--indigo);">Price: ${priceVsUsual(insight)}</span>
-            </div>
-            ${[
-              ["Style Match", sb.preference, "bar-pref"],
-              ["Net Price", sb.price, "bar-price"],
-              ["Trusted ★", sb.quality, "bar-qual"],
-              ["Delivery ETA", sb.delivery, "bar-del"],
-              ["Seller Trust", sb.trust, "bar-trust"]
-            ].map(([label, val, barCls]) => `
-              <div class="xray-row">
-                <span>${label}</span>
-                <div class="xray-bar-bg"><div class="xray-bar-fill ${barCls}" style="width:${val}%;"></div></div>
-                <span class="xray-val">${val}</span>
-              </div>
-            `).join("")}
-          </div>
-
+            <p>Why it is ${rankIdx === 0 ? "first" : `number ${rankIdx + 1}`}: ${escapeHtml(p.rationale)}.</p>
+            ${scoreBars(sb)}
+            <p class="muted">TOPSIS score ${p.topsisCloseness}, out of 1</p>
+          </div>` : ""}
           ${siblingHtml}
 
           <div class="card-actions">
-            <a href="${productUrl}" target="_blank" rel="noopener noreferrer" class="btn-primary js-buy-link" data-id="${p.id}" data-platform="${p.platform}">
-              Buy on ${p.platform} ↗
-            </a>
-            <button type="button" class="btn-ghost js-cart-btn ${inCart ? "selected" : ""}" data-id="${p.id}" title="Add to Multi-Store Budget Cart">
-              ${inCart ? "✓ Cart" : "+ Cart"}
-            </button>
-            <button type="button" class="btn-ghost js-compare-btn ${isCompared ? "selected" : ""}" data-id="${p.id}" title="Add to Side-by-Side Comparison">
-              ${isCompared ? "✓" : "⚖️"}
-            </button>
+            <a href="${buildPlatformUrl(p)}" target="_blank" rel="noopener noreferrer" class="btn-primary js-buy-link" data-id="${p.id}" data-platform="${p.platform}">Buy on ${p.platform}</a>
+            <button type="button" class="btn-ghost js-cart-btn ${inCart ? "selected" : ""}" data-id="${p.id}">${inCart ? "In cart" : "Add to cart"}</button>
+            <button type="button" class="btn-ghost js-compare-btn ${isCompared ? "selected" : ""}" data-id="${p.id}">${isCompared ? "In compare" : "Compare"}</button>
           </div>
-
-          <div class="cta-trust-line">
-            <span style="color:${p.returnType === "Easy Free Return" ? "var(--trust)" : "var(--amber)"};">${p.returnType === "Easy Free Return" ? "✓ Safe Refund" : "⚠️ Replacement"} (${p.returnDays}d) · ${p.verifiedMinsAgo}m ago</span>
-            <div class="card-micro-links">
-              <button type="button" class="link-subtle js-xray-toggle">🧠 Why #${rankIdx + 1}?</button>
-              <button type="button" class="link-subtle js-history-btn" data-id="${p.id}">📈 Forecast</button>
-            </div>
+          <div class="card-micro-links">
+            ${!isSponsoredCard ? `<button type="button" class="link-subtle js-xray-toggle">Why this rank?</button>` : ""}
+            <button type="button" class="link-subtle js-heart-btn ${isSaved ? "saved" : ""}" data-id="${p.id}" aria-pressed="${isSaved}">${isSaved ? "Saved" : "Save"}</button>
+            <button type="button" class="link-subtle js-quick-alert ${isAlerted ? "alerted" : ""}" data-id="${p.id}" aria-pressed="${isAlerted}">${isAlerted ? "Alert on" : "Price alert"}</button>
           </div>
         </div>
       </article>
@@ -1588,30 +1138,15 @@
     bundleSection.style.display = "block";
     bundleSection.innerHTML = `
       <div class="bundle-card">
-        <div>
-          <div style="font-size:0.72rem; font-weight:800; color:var(--indigo); text-transform:uppercase; letter-spacing:0.03em;">✨ Smart Complete-the-Look Pair · Cross-Store</div>
-          <div style="font-size:0.87rem; font-weight:600; color:var(--navy); margin-top:2px;">
-            Pair <strong>${escapeHtml(primary.brand)}</strong> (${primary.platform}) + <strong>${escapeHtml(complement.brand)}</strong> (${complement.platform}) for <strong>₹${formatInr(bundleTotal)}</strong> total
-          </div>
-        </div>
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="btn-ghost js-open-knapsack-lab">🎒 Optimize Budget</button>
-          <button type="button" class="btn-navy js-compare-bundle" data-ids="${primary.id},${complement.id}">Compare Pair</button>
+        <p><strong>Goes well together:</strong> ${escapeHtml(primary.brand)} ${CATEGORY_ONE[primary.category]} (${primary.platform}) and ${escapeHtml(complement.brand)} ${CATEGORY_ONE[complement.category]} (${complement.platform}), ₹${formatInr(bundleTotal)} for both.</p>
+        <div class="item-actions">
+          <button type="button" class="btn-ghost js-compare-bundle" data-ids="${primary.id},${complement.id}">Compare the two</button>
+          <button type="button" class="btn-ghost js-open-knapsack-lab">Plan a budget cart</button>
         </div>
       </div>
     `;
   }
 
-  function syncQuickStoreBar() {
-    const bar = document.getElementById("quickStoreBar");
-    if (!bar) return;
-    const isAll = activePlatforms.length === 6;
-    bar.querySelectorAll(".store-qchip").forEach((btn) => {
-      const store = btn.dataset.store;
-      if (store === "all") btn.classList.toggle("active", isAll);
-      else btn.classList.toggle("active", !isAll && activePlatforms.includes(store));
-    });
-  }
 
   function syncBudgetBarUI(maxVal) {
     if (!quickBudgetBar) return;
@@ -1622,19 +1157,11 @@
     });
   }
 
-  function syncBankBarUI(bankVal) {
-    if (!quickBankBar) return;
-    quickBankBar.querySelectorAll(".bank-qchip").forEach((chip) => {
-      chip.classList.toggle("active", chip.dataset.bank === (bankVal || "none"));
-    });
-  }
 
   function renderResults() {
     const filters = getActiveFilters();
     syncCategoryPills(filters.category);
-    syncQuickStoreBar();
     syncBudgetBarUI(filters.maxPrice || currentSlots.maxPrice);
-    syncBankBarUI(selectedBankCard);
     renderActiveFiltersBar();
 
     const res = Engine.rankProducts(catalog, currentSlots, filters, customWeights);
@@ -1651,21 +1178,17 @@
     const paretoCount = organic.filter((p) => p.isParetoOptimal).length;
     if (paretoCountLabel) paretoCountLabel.textContent = `${paretoCount} Best Value`;
 
-    resultsSummary.textContent = `${organic.length} ${savedOnly ? "saved wishlist item" : (dealRadarOnly ? "60-day low deal" : "TOPSIS-ranked product")}${organic.length === 1 ? "" : "s"} for ${currentSlots.location}`;
-    rankingModeBadge.textContent = selectedBankCard !== "none" ? `${weights.modeLabel} · ${selectedBankCard.toUpperCase()} Applied` : weights.modeLabel;
-
-    if (organic.length > 0) {
-      const maxSave = Math.max(...organic.map((p) => p.mrp - getNetPrice(p)));
-      savingsAnchor.innerHTML = `✓ Comparing ${activePlatforms.length} stores · <strong>Save up to ₹${formatInr(maxSave)}</strong> on sample prices`;
-    }
+    const what = savedOnly ? "saved product" : dealRadarOnly ? "product near the 60-day low" : "product";
+    const many = savedOnly ? "saved products" : dealRadarOnly ? "products near the 60-day low" : "products";
+    resultsSummary.textContent = `${organic.length} ${organic.length === 1 ? what : many} for ${currentSlots.location}`;
+    rankingModeBadge.textContent = selectedBankCard !== "none" ? `${weights.modeLabel}, with ${selectedBankCard.toUpperCase()} offer` : weights.modeLabel;
 
     if (organic.length === 0) {
       cardsGrid.innerHTML = `
         <div class="empty-state-card">
-          <div style="font-size:1.8rem; margin-bottom:8px;">${savedOnly ? "♡" : "🔍"}</div>
-          <p style="font-size:0.98rem; font-weight:800; color:var(--navy);">${savedOnly ? "Your Wishlist is empty (for current filters)." : "No exact matches for these filters."}</p>
-          <p style="font-size:0.81rem; color:var(--text-muted); margin-top:5px; margin-bottom:14px;">${savedOnly ? "Tap the ♡ icon on any product Studio card to bookmark deals across all 6 stores." : "Try clearing a constraint chip above, raising your budget slider, or resetting all filters."}</p>
-          <button type="button" class="btn-navy js-reset-filters-inline">Reset All Filters</button>
+          <p><strong>${savedOnly ? "Nothing saved yet." : "Nothing matches these filters."}</strong></p>
+          <p>${savedOnly ? "Choose Save on any product and it will show up here." : "Remove a filter above, raise the budget, or start again."}</p>
+          <button type="button" class="btn-primary js-reset-filters-inline">Clear all filters</button>
         </div>
       `;
     } else {
@@ -1692,15 +1215,14 @@
     filterSort.value = "match";
     if (quickSearchInput) quickSearchInput.value = "";
     dealRadarOnly = false;
-    btnDealRadar.classList.remove("active-toggle");
+    setToggle(btnDealRadar, false);
     savedOnly = false;
-    if (btnSavedOnly) btnSavedOnly.classList.remove("active-toggle");
+    setToggle(btnSavedOnly, false);
     customWeights = null;
     syncSlidersToWeights(Engine.DEFAULT_WEIGHTS);
     document.querySelectorAll("#priorityPresets .plat-chip").forEach((c) => c.classList.toggle("active", c.dataset.preset === "balanced"));
     activePlatforms = ["myntra", "flipkart", "amazon", "ajio", "shopsy", "ondc"];
     document.querySelectorAll("#platformToggles .plat-chip").forEach((c) => c.classList.add("active"));
-    document.querySelectorAll("#occasionPills .occ-chip").forEach((c) => c.classList.remove("active"));
     renderResults();
   }
 
@@ -1713,25 +1235,13 @@
     if (lower === "reset" || lower === "clear" || lower === "clear filters") {
       appendMessage("user", escapeHtml(trimmed));
       resetAllFilters(true);
-      appendMessage("bot", "Filters & chat context reset! Sabhi 9 categories aur 6 stores wapas dikh rahe hain.");
+      appendMessage("bot", "Sab filters hata diye. Ab saare products dikh rahe hain.");
       return;
     }
     if (/\bcompare\b/.test(lower) && /\b(top|3|them|these|results)\b/.test(lower)) {
       appendMessage("user", escapeHtml(trimmed));
       document.getElementById("btnCompareTop3").click();
-      appendMessage("bot", "Top 3 ranked picks ka side-by-side Radar & TOPSIS comparison khol diya hai!");
-      return;
-    }
-    if (/\b(dark mode|night mode)\b/.test(lower)) {
-      applyTheme("dark");
-      appendMessage("user", escapeHtml(trimmed));
-      appendMessage("bot", "🌙 Dark mode enabled!");
-      return;
-    }
-    if (/\b(light mode|day mode)\b/.test(lower)) {
-      applyTheme("light");
-      appendMessage("user", escapeHtml(trimmed));
-      appendMessage("bot", "☀️ Light mode enabled!");
+      appendMessage("bot", "Top 3 products ka comparison khol diya hai.");
       return;
     }
     if (/\b(open phase 2|phase 2|scale mode)\b/.test(lower) && window.ShopSathiPhase2) {
@@ -1744,16 +1254,7 @@
     renderQuickRecentChips();
     appendMessage("user", escapeHtml(trimmed));
 
-    const thinkingBubble = appendMessage("bot", `<span class="typing-dots"><span></span><span></span><span></span></span> <span style="font-size:0.74rem; color:var(--text-muted); margin-left:6px;">6 stores ke products compare ho rahe hain...</span>`);
-
-    cardsGrid.innerHTML = Array.from({ length: 3 }, () => `
-      <div class="skeleton-card" aria-hidden="true">
-        <div class="skeleton-shimmer" style="height:156px; border-radius:14px;"></div>
-        <div class="skeleton-shimmer" style="height:20px; width:82%;"></div>
-        <div class="skeleton-shimmer" style="height:14px; width:55%;"></div>
-        <div class="skeleton-shimmer" style="height:36px;"></div>
-      </div>
-    `).join("");
+    const thinkingBubble = appendMessage("bot", "6 stores ke products compare ho rahe hain...");
 
     setTimeout(() => {
       thinkingBubble.remove();
@@ -1773,12 +1274,11 @@
       currentSlots = parsed;
       if (quickSearchInput) quickSearchInput.value = "";
       dealRadarOnly = false;
-      btnDealRadar.classList.remove("active-toggle");
+      setToggle(btnDealRadar, false);
 
       if (currentSlots.location) {
         state.location = currentSlots.location;
         filterLocation.value = state.location;
-        headerLocation.textContent = state.location;
         persistState();
       }
       filterCategory.value = currentSlots.category || "all";
@@ -1799,7 +1299,6 @@
 
       renderResults();
       const organic = lastOrganicResults;
-      const resMeta = Engine.rankProducts(catalog, currentSlots, getActiveFilters(), customWeights);
 
       if (organic.length > 0) {
         const top = organic[0];
@@ -1807,39 +1306,28 @@
           ? top.siblings.find((s) => s.effectivePrice < getNetPrice(top))
           : null;
 
-        let reply = `<strong>${organic.length} match${organic.length === 1 ? "" : "es"}</strong> (${resMeta.weights.modeLabel} · ${resMeta.paretoCount} 💎 Best Value):<br/>`;
-        reply += `<span style="font-size:0.75rem; color:var(--text-secondary);">${escapeHtml(top.rationale)}${cheapestSib ? ` · Cheaper: ₹${formatInr(cheapestSib.effectivePrice)} on ${cheapestSib.platform}` : ""}</span>`;
-        const miniCards = organic.slice(0, 2).map((item) => {
-          const thumb = STUDIO_PHOTO_CATS.has(item.category)
-            ? `<img src="assets/studio/${item.category}.jpg" alt="${escapeHtml(item.category)}" loading="lazy" />`
-            : getCategorySvgIcon(item.category, item.swatch, `chat-${item.id}`);
-          return `
-            <button type="button" class="chat-mini-card js-quickview-btn" data-id="${item.id}" title="Click for Quick-View">
-              <div class="chat-mini-thumb">${thumb}</div>
-              <div class="chat-mini-info">
-                <div class="chat-mini-title">${escapeHtml(item.brand)} · ${escapeHtml(item.title)}</div>
-                <div class="chat-mini-meta">
-                  <span>${escapeHtml(item.platform)}</span>
-                  <span>• TOPSIS ${item.matchScore}%</span>
-                  <span>• ${item.deliveryDays}d</span>
-                </div>
-              </div>
-              <span class="chat-mini-price">₹${formatInr(getNetPrice(item))}</span>
-            </button>
-          `;
-        }).join("");
+        const count = organic.length;
+        let reply = `<strong>${count} match${count === 1 ? "" : "es"}.</strong> Sabse upar ${escapeHtml(top.brand)} hai: ${escapeHtml(top.rationale)}.`;
+        if (cheapestSib) reply += ` Wahi product ${cheapestSib.platform} par ₹${formatInr(cheapestSib.effectivePrice)} mein hai.`;
+        const miniCards = organic.slice(0, 2).map((item) => `
+          <button type="button" class="chat-mini-card js-quickview-btn" data-id="${item.id}">
+            <span class="thumb">${renderPhoto(item.category)}</span>
+            <span><strong>${escapeHtml(item.brand)}, ₹${formatInr(getNetPrice(item))}</strong><br/>
+            ${item.platform}, ${item.matchScore}% match, ${deliveryText(item.deliveryDays)}</span>
+          </button>
+        `).join("");
         reply += `<div class="chat-mini-cards">${miniCards}</div>`;
         reply += formatSlotPills(currentSlots);
         reply += `
-          <div class="chat-action-row">
-            ${organic.length >= 2 ? `<button type="button" class="chat-action-btn js-chat-compare">⚖️ Compare Top ${Math.min(3, organic.length)}</button>` : ""}
-            <button type="button" class="chat-action-btn js-chat-lows">🔥 60-Day Lows</button>
-            <button type="button" class="chat-action-btn js-chat-knapsack">🎒 Auto-Build Cart</button>
+          <div class="chip-row">
+            ${count >= 2 ? `<button type="button" class="chip js-chat-compare">Compare top ${Math.min(3, count)}</button>` : ""}
+            <button type="button" class="chip js-chat-lows">Near 60-day low</button>
+            <button type="button" class="chip js-chat-knapsack">Build a budget cart</button>
           </div>
         `;
         appendMessage("bot", reply);
       } else {
-        appendMessage("bot", `Is exact filter par match nahi mila — budget thoda badha kar try karein ya filter chip hata dein.${formatSlotPills(currentSlots)}`);
+        appendMessage("bot", `Isme kuch nahi mila. Budget thoda badha kar dekhiye ya koi filter hata dijiye.${formatSlotPills(currentSlots)}`);
       }
     }, 220);
   }
@@ -1869,7 +1357,7 @@
     });
   });
 
-  // WhatsApp Companion Bot
+  // WhatsApp chat demo
   const waMessages = document.getElementById("waMessages");
   const waEconPill = document.getElementById("waEconPill");
 
@@ -1886,28 +1374,22 @@
     if (!trimmed) return;
     appendWaBubble("out", escapeHtml(trimmed));
     waReplyCount += 1;
-    waEconPill.textContent = `Replies: ${waReplyCount} · Cost: ₹0 (Free 1,000/mo tier)`;
+    waEconPill.textContent = `Replies: ${waReplyCount}`;
 
     const slots = Engine.parseUserQuery(trimmed, { location: state.location });
     const { organic } = Engine.rankProducts(catalog, slots, { bankCard: selectedBankCard });
     const top3 = organic.slice(0, 3);
     if (!top3.length) {
-      appendWaBubble("in", "Koi exact match nahi mila. Thoda broader keyword bhejein (jaise 'pastel kurta 1200' ya '5g phone 18k').");
+      appendWaBubble("in", "Koi match nahi mila. Thoda aasaan likhiye, jaise \"pastel kurta 1200\" ya \"5g phone 18k\".");
       return;
     }
 
     const lines = top3.map((p, i) =>
-      `${i + 1}. <strong>${escapeHtml(p.brand)} (${p.platform})</strong> — ₹${formatInr(getNetPrice(p))} · ★ ${p.rating} · ${p.deliveryDays}d`
+      `${i + 1}. <strong>${escapeHtml(p.brand)} (${p.platform})</strong>, ₹${formatInr(getNetPrice(p))}, ★ ${p.rating}, ${deliveryText(p.deliveryDays)}`
     ).join("<br/>");
     const topIds = top3.map((p) => p.id).join(",");
 
-    appendWaBubble(
-      "in",
-      `<strong>Top ${top3.length} TOPSIS Picks:</strong><br/>${lines}<br/>
-      <button type="button" class="wa-handoff-btn js-wa-handoff" data-query="${escapeHtml(trimmed)}" data-compare="${topIds}">
-        Open Full Comparison in ShopSathi ↗
-      </button>`
-    );
+    appendWaBubble("in", `Top ${top3.length}:<br/>${lines}<br/><button type="button" class="link-subtle js-wa-handoff" data-query="${escapeHtml(trimmed)}" data-compare="${topIds}">Compare these in ShopSathi</button>`);
   }
 
   // Size Converter
@@ -1925,16 +1407,16 @@
     const row = (SIZE_CHARTS[sizeTypeSelect.value] || [])[parseInt(sizeMeasureSelect.value, 10) || 0];
     if (!row) return;
     sizeMatchResult.innerHTML = `
-      <table class="comp-table" style="margin-bottom:12px;">
-        <thead><tr><th>Platform / Brand</th><th>Recommended Size</th></tr></thead>
+      <table class="comp-table">
+        <thead><tr><th>Store</th><th>Your size</th></tr></thead>
         <tbody>
-          <tr><th>Standard Indian Size</th><td><strong style="color:var(--trust);">${row.standard}</strong></td></tr>
-          <tr><th>Myntra (Pataudi / Puma / HRX)</th><td>${row.myntra}</td></tr>
-          <tr><th>Flipkart &amp; Shopsy</th><td>${row.flipkart}</td></tr>
-          <tr><th>Ajio &amp; ONDC D2C</th><td>${row.ajio}</td></tr>
+          <tr><th>Usual Indian size</th><td><strong>${row.standard}</strong></td></tr>
+          <tr><th>Myntra</th><td>${row.myntra}</td></tr>
+          <tr><th>Flipkart and Shopsy</th><td>${row.flipkart}</td></tr>
+          <tr><th>Ajio and ONDC</th><td>${row.ajio}</td></tr>
         </tbody>
       </table>
-      <div class="info-box" style="font-size:0.8rem;"><strong>Fit Tip:</strong> ${row.fitTip}</div>
+      <p>${row.fitTip}</p>
     `;
   }
 
@@ -1948,7 +1430,7 @@
       try {
         btnVoiceInput.classList.add("listening");
         recognition.start();
-        showToast("Listening... speak in Hinglish or English");
+        showToast("Listening. Speak in Hinglish or English.");
       } catch (e) { btnVoiceInput.classList.remove("listening"); }
     });
     recognition.onresult = (event) => {
@@ -1958,7 +1440,7 @@
     recognition.onerror = () => btnVoiceInput.classList.remove("listening");
     recognition.onend = () => btnVoiceInput.classList.remove("listening");
   } else {
-    btnVoiceInput.addEventListener("click", () => showToast("Voice input works in Chrome/Safari"));
+    btnVoiceInput.addEventListener("click", () => showToast("Voice input works in Chrome and Safari"));
   }
 
   function updateCompareBar() {
@@ -1968,10 +1450,11 @@
       miniChips.innerHTML = compareIds
         .map((id) => catalog.find((p) => p.id === id))
         .filter(Boolean)
-        .map((p) => `<button type="button" class="compare-mini-pill js-remove-compare" data-id="${p.id}" title="Remove from compare">${escapeHtml(p.brand)} <span>×</span></button>`)
+        .map((p) => `<button type="button" class="active-filter-chip js-remove-compare" data-id="${p.id}" aria-label="Remove ${escapeHtml(p.brand)} from compare">${escapeHtml(p.brand)} <span aria-hidden="true">×</span></button>`)
         .join("");
     }
     compareBar.classList.toggle("visible", compareIds.length > 0);
+    document.body.classList.toggle("comparing", compareIds.length > 0);
   }
 
   function openCompareModal() {
@@ -1991,52 +1474,36 @@
     const maxReturn = Math.max(...items.map((i) => i.returnDays));
     const maxRating = Math.max(...items.map((i) => i.bayesianRating || i.rating));
 
-    const verdictHtml = `
-      <div class="verdict-strip">
-        <div class="verdict-card"><span>🏆 Best TOPSIS Pick</span><strong>${escapeHtml(bestOverall.brand)} (${bestOverall.platform})</strong> · ${bestOverall.matchScore}% match</div>
-        <div class="verdict-card"><span>💰 Lowest Net Price</span><strong>${escapeHtml(bestBudget.brand)} (${bestBudget.platform})</strong> · ₹${formatInr(getNetPrice(bestBudget))}</div>
-        <div class="verdict-card"><span>⚡ Fastest Delivery</span><strong>${escapeHtml(fastest.brand)} (${fastest.platform})</strong> · ${fastest.deliveryDays} days</div>
-      </div>
-      ${renderComparisonRadar(items)}
-    `;
-
     const rows = [
-      { label: "Platform & Seller", win: () => false, fn: (p) => `<strong>${p.platform}</strong><br/><span style="color:var(--text-muted)">${escapeHtml(p.sellerBadge)}</span>` },
-      { label: "Net Price", win: (p) => getNetPrice(p) === minPrice, fn: (p) => `<strong>₹${formatInr(getNetPrice(p))}</strong> <span style="color:var(--text-muted); text-decoration:line-through;">₹${formatInr(p.mrp)}</span>` },
-      { label: "TOPSIS Score", win: (p) => p.matchScore === maxScore, fn: (p) => `<strong>${p.matchScore}%</strong> (${p.topsisCloseness})<br/><span style="color:var(--text-muted); font-size:0.74rem;">${escapeHtml(p.rationale)}</span>` },
-      { label: "Trusted Rating", win: (p) => (p.bayesianRating || p.rating) === maxRating, fn: (p) => `★ ${p.rating} (trusted ${p.bayesianRating}★ · ${p.reviewCount.toLocaleString("en-IN")})<br/><span style="color:var(--text-muted); font-size:0.74rem;">${escapeHtml(p.reviewSummary)}</span>` },
-      { label: "Delivery ETA", win: (p) => p.deliveryDays === minDays, fn: (p) => `${p.deliveryDays} days (${formatDeliveryDate(p.deliveryDays)})` },
-      { label: "Return Policy", win: (p) => p.returnDays === maxReturn && p.returnType === "Easy Free Return", fn: (p) => `${p.returnDays} days · ${p.returnType}` },
-      {
-        label: "Price Check",
-        win: () => false,
-        fn: (p) => `${renderPriceSparkline(p.priceHistory60d)}<div style="font-size:0.72rem; color:var(--text-secondary); margin-top:4px;">${p.priceInsight.badgeLabel} (${p.priceInsight.buyConfidence}%) · 7d Est: ₹${formatInr(p.priceInsight.predicted7d)}</div>`
-      },
-      {
-        label: "Action",
-        win: () => false,
-        fn: (p) => `<a href="${buildPlatformUrl(p)}" target="_blank" rel="noopener noreferrer" class="btn-primary js-buy-link" data-id="${p.id}" data-platform="${p.platform}" style="display:inline-block;">Buy on ${p.platform} ↗</a>`
-      }
+      { label: "Price", win: (p) => getNetPrice(p) === minPrice, fn: (p) => `<strong>₹${formatInr(getNetPrice(p))}</strong> <span class="mrp">₹${formatInr(p.mrp)}</span>` },
+      { label: "Match", win: (p) => p.matchScore === maxScore, fn: (p) => `<strong>${p.matchScore}%</strong><br/><span class="muted">${escapeHtml(p.rationale)}</span>` },
+      { label: "Rating", win: (p) => (p.bayesianRating || p.rating) === maxRating, fn: (p) => `★ ${p.rating} from ${p.reviewCount.toLocaleString("en-IN")} reviews<br/><span class="muted">${escapeHtml(p.reviewSummary)}</span>` },
+      { label: "Arrives", win: (p) => p.deliveryDays === minDays, fn: (p) => `${formatDeliveryDate(p.deliveryDays)} (${deliveryText(p.deliveryDays)})` },
+      { label: "Returns", win: (p) => p.returnDays === maxReturn && p.returnType === "Easy Free Return", fn: returnText },
+      { label: "Seller", win: () => false, fn: (p) => escapeHtml(p.sellerBadge) },
+      { label: "60-day price", win: () => false, fn: (p) => `${renderPriceSparkline(p.priceHistory60d, 150, 40)}<span class="muted">${p.priceInsight.badgeLabel}, 7-day estimate ₹${formatInr(p.priceInsight.predicted7d)}</span>` },
+      { label: "Buy", win: () => false, fn: (p) => `<a href="${buildPlatformUrl(p)}" target="_blank" rel="noopener noreferrer" class="btn-primary js-buy-link" data-id="${p.id}" data-platform="${p.platform}">Buy on ${p.platform}</a>` }
     ];
 
-    const headerCells = items.map((p) => `
-      <td>
-        <div class="cmp-thumb-wrap" aria-hidden="true">${getCategorySvgIcon(p.category, p.swatch, `cmp-${p.id}`)}</div>
-        <div style="margin-bottom:4px;"><span class="platform-pill platform-${p.platform.toLowerCase()}">${p.platform}</span></div>
-        <strong>${escapeHtml(p.brand)}</strong><br/>
-        <span style="color:var(--text-muted); font-size:0.74rem;">${escapeHtml(p.title)}</span>
-      </td>
-    `).join("");
-    const bodyRows = rows.map((r) => `<tr><th>${r.label}</th>${items.map((p) => `<td class="${r.win(p) ? "comp-win" : ""}">${r.fn(p)}</td>`).join("")}</tr>`).join("");
-
     document.getElementById("compareContent").innerHTML = `
-      ${verdictHtml}
+      <dl class="verdict-strip">
+        <div><dt>Best match</dt><dd><strong>${escapeHtml(bestOverall.brand)} (${bestOverall.platform})</strong> ${bestOverall.matchScore}%</dd></div>
+        <div><dt>Lowest price</dt><dd><strong>${escapeHtml(bestBudget.brand)} (${bestBudget.platform})</strong> ₹${formatInr(getNetPrice(bestBudget))}</dd></div>
+        <div><dt>Fastest delivery</dt><dd><strong>${escapeHtml(fastest.brand)} (${fastest.platform})</strong> ${deliveryText(fastest.deliveryDays)}</dd></div>
+      </dl>
       <div class="table-scroll-wrap">
         <table class="comp-table">
-          <thead><tr><th>Attribute</th>${headerCells}</tr></thead>
-          <tbody>${bodyRows}</tbody>
+          <thead><tr><th><span class="visually-hidden">Product</span></th>${items.map((p) => `
+            <td>
+              <div class="thumb">${renderPhoto(p.category)}</div>
+              <strong>${escapeHtml(p.brand)} on ${p.platform}</strong><br/>
+              <span class="muted">${escapeHtml(p.title)}</span>
+            </td>`).join("")}</tr></thead>
+          <tbody>${rows.map((r) => `<tr><th>${r.label}</th>${items.map((p) => `<td class="${r.win(p) ? "comp-win" : ""}">${r.fn(p)}</td>`).join("")}</tr>`).join("")}</tbody>
         </table>
       </div>
+      <p class="muted">Green cells are the best in that row.</p>
+      ${renderComparisonRadar(items)}
     `;
     document.getElementById("compareModal").classList.add("open");
   }
@@ -2044,44 +1511,39 @@
   function renderAlertsModal() {
     const box = document.getElementById("alertsList");
     if (!state.alerts.length) {
-      box.innerHTML = `<p style="font-size:0.84rem; color:var(--text-muted);">No active price alerts yet. Click <strong>📈 Forecast &amp; Coupons</strong> on any card to set a custom target alert.</p>`;
+      box.innerHTML = `<p class="empty">No price alerts yet. Choose <strong>Price alert</strong> on any product to add one.</p>`;
       return;
     }
     box.innerHTML = state.alerts.map((a) => {
       const matched = catalog.find((p) => p.id === a.productId);
-      const thumbHtml = matched
-        ? `<div class="mini-studio-thumb" aria-hidden="true">${getCategorySvgIcon(matched.category, matched.swatch, `al-${matched.id}`)}</div>`
-        : "";
       return `
-      <div class="list-item">
-        <div class="list-item-main">
-          ${thumbHtml}
-          <div style="min-width:0;">
-            <strong>${escapeHtml(a.title)}</strong>
-            <div style="color:var(--text-muted); font-size:0.75rem; margin-top:3px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span class="platform-pill platform-${String(a.platform || "amazon").toLowerCase()}" style="padding:1px 7px; font-size:0.65rem;">${escapeHtml(a.platform)}</span>
-              <span>Current: ₹${formatInr(a.currentPrice)} → Target: <strong style="color:var(--trust);">₹${formatInr(a.targetPrice)}</strong></span>
+        <div class="list-item">
+          <div class="list-item-main">
+            ${matched ? `<div class="thumb">${renderPhoto(matched.category)}</div>` : ""}
+            <div>
+              <strong>${escapeHtml(a.title)}</strong>
+              <p class="muted">${escapeHtml(a.platform)}. Now ₹${formatInr(a.currentPrice)}, alert at ₹${formatInr(a.targetPrice)}</p>
             </div>
           </div>
+          <div class="item-actions">
+            <button type="button" class="btn-ghost js-sim-drop" data-id="${a.id}">Test alert</button>
+            <button type="button" class="btn-ghost danger js-del-alert" data-id="${a.id}">Remove</button>
+          </div>
         </div>
-        <div style="display:flex; gap:6px; flex-shrink:0;">
-          <button class="btn-ghost js-sim-drop" data-id="${a.id}">Simulate</button>
-          <button class="btn-ghost js-del-alert" data-id="${a.id}" style="color:var(--rose);">Remove</button>
-        </div>
-      </div>
-    `;
+      `;
     }).join("");
   }
 
   function renderMemorySummary() {
-    const recentHtml = state.recentSearches.length
-      ? `<br/>• <strong>Recent Searches:</strong> ${state.recentSearches.map((q) => `<em>"${escapeHtml(q.slice(0, 32))}${q.length > 32 ? "..." : ""}"</em>`).join(", ")}`
-      : "";
-    document.getElementById("memorySummaryBox").innerHTML = `
-      • <strong>Delivery Location:</strong> ${escapeHtml(state.location)}<br/>
-      • <strong>Selected Card/UPI:</strong> ${escapeHtml(selectedBankCard.toUpperCase())}<br/>
-      • <strong>Budget Cart:</strong> ${state.cart.length} items (Target ₹${formatInr(state.cartBudget)}) · <strong>Alerts:</strong> ${state.alerts.length}${recentHtml}
-    `;
+    const rows = [
+      ["Delivery city", escapeHtml(state.location)],
+      ["Card or UPI offer", selectedBankCard === "none" ? "None" : escapeHtml(selectedBankCard.toUpperCase())],
+      ["Cart", `${state.cart.length} products, budget ₹${formatInr(state.cartBudget)}`],
+      ["Saved", `${state.wishlist.length} products`],
+      ["Price alerts", String(state.alerts.length)],
+      ["Recent searches", state.recentSearches.map((q) => escapeHtml(q.slice(0, 40))).join("; ") || "None"]
+    ];
+    document.getElementById("memorySummaryBox").innerHTML = `<dl class="facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
   }
 
   // Event Wiring
@@ -2094,13 +1556,6 @@
   document.getElementById("quickPrompts").addEventListener("click", (e) => {
     const btn = e.target.closest(".chip");
     if (btn && btn.dataset.query) handleUserQuery(btn.dataset.query);
-  });
-
-  document.getElementById("occasionPills").addEventListener("click", (e) => {
-    const btn = e.target.closest(".occ-chip");
-    if (!btn || !btn.dataset.query) return;
-    document.querySelectorAll("#occasionPills .occ-chip").forEach((c) => c.classList.toggle("active", c === btn));
-    handleUserQuery(btn.dataset.query);
   });
 
   if (categoryPillsBar) {
@@ -2135,8 +1590,8 @@
       else if (key === "colors") { currentSlots.colors = []; }
       else if (key === "delivery") { filterMaxDays.value = "0"; currentSlots.maxDeliveryDays = null; currentSlots.urgentMode = false; }
       else if (key === "return") { filterEasyReturn.checked = false; currentSlots.easyReturnOnly = false; }
-      else if (key === "dealRadar") { dealRadarOnly = false; btnDealRadar.classList.remove("active-toggle"); }
-      else if (key === "saved") { savedOnly = false; if (btnSavedOnly) btnSavedOnly.classList.remove("active-toggle"); }
+      else if (key === "dealRadar") { dealRadarOnly = false; setToggle(btnDealRadar, false); }
+      else if (key === "saved") { savedOnly = false; setToggle(btnSavedOnly, false); }
       else if (key === "bank") { selectedBankCard = "none"; filterBankCard.value = "none"; }
       else if (key === "search" && quickSearchInput) { quickSearchInput.value = ""; }
       else if (key === "platforms") {
@@ -2151,7 +1606,7 @@
     });
   }
 
-  // Algorithm Lab Modal Openers & Interactions
+  // How ranking works
   function openAlgoLab(tab = "pareto") {
     activeLabTab = tab;
     document.querySelectorAll("#algoLabTabs .lab-tab").forEach((t) => {
@@ -2207,7 +1662,7 @@
         syncSlidersToWeights(Engine.DEFAULT_WEIGHTS);
         renderResults();
         renderAlgoLab();
-        showToast("TOPSIS weights reset to balanced defaults");
+        showToast("Back to balanced ranking");
       } else if (e.target.id === "btnApplyKnapsackCart") {
         state.cartBudget = knapsackBudget;
         applyKnapsackToCart();
@@ -2245,17 +1700,15 @@
 
   btnDealRadar.addEventListener("click", () => {
     dealRadarOnly = !dealRadarOnly;
-    btnDealRadar.classList.toggle("active-toggle", dealRadarOnly);
+    setToggle(btnDealRadar, dealRadarOnly);
     renderResults();
-    showToast(dealRadarOnly ? "🔥 Showing products near their 60-day low" : "Showing all ranked matches");
   });
 
   if (btnSavedOnly) {
     btnSavedOnly.addEventListener("click", () => {
       savedOnly = !savedOnly;
-      btnSavedOnly.classList.toggle("active-toggle", savedOnly);
+      setToggle(btnSavedOnly, savedOnly);
       renderResults();
-      showToast(savedOnly ? `♥ Showing ${state.wishlist.length} saved wishlist item(s)` : "Showing all ranked matches");
     });
   }
 
@@ -2277,7 +1730,7 @@
   filterBankCard.addEventListener("change", () => {
     selectedBankCard = filterBankCard.value;
     renderResults();
-    showToast(selectedBankCard === "none" ? "Bank offer filter cleared" : `Applied ${selectedBankCard.toUpperCase()} net price optimizer`);
+    showToast(selectedBankCard === "none" ? "Card offer removed" : `${selectedBankCard.toUpperCase()} offer added to the prices`);
   });
 
   document.getElementById("btnBudgetCart").addEventListener("click", () => {
@@ -2292,11 +1745,11 @@
 
   document.getElementById("btnShareCompareWa").addEventListener("click", () => {
     if (!lastCompareItems.length) return;
-    const summary = "🛍️ *ShopSathi TOPSIS Comparison*:\n" + lastCompareItems.map((p, i) =>
-      `${i + 1}. *${p.brand} (${p.platform})* — ₹${formatInr(getNetPrice(p))} | TOPSIS ${p.matchScore}% | ★ ${p.rating} | ${p.deliveryDays}d ETA`
-    ).join("\n") + "\n\nKonsa lena best rahega?";
+    const summary = "*ShopSathi comparison*\n" + lastCompareItems.map((p, i) =>
+      `${i + 1}. *${p.brand} (${p.platform})*: ₹${formatInr(getNetPrice(p))}, ${p.matchScore}% match, ★ ${p.rating}, ${deliveryText(p.deliveryDays)}`
+    ).join("\n") + "\n\nKaunsa lena chahiye?";
     if (navigator.clipboard) navigator.clipboard.writeText(summary).catch(() => {});
-    showToast("📤 WhatsApp comparison summary copied! Paste in any chat.");
+    showToast("Comparison copied for WhatsApp");
   });
 
   document.getElementById("btnGiftFinder").addEventListener("click", () => {
@@ -2332,7 +1785,7 @@
   });
 
   document.getElementById("btnCompareTop3").addEventListener("click", () => {
-    if (!lastOrganicResults.length) { showToast("No products to compare"); return; }
+    if (!lastOrganicResults.length) { showToast("Nothing to compare"); return; }
     compareIds = lastOrganicResults.slice(0, 3).map((p) => p.id);
     updateCompareBar();
     renderResults();
@@ -2394,10 +1847,9 @@
     currentSlots.location = resolved.label;
     currentSlots.locationTier = resolved.tier;
     state.location = resolved.label;
-    headerLocation.textContent = resolved.label;
     persistState();
     renderResults();
-    showToast(`Delivery updated for ${resolved.label}`);
+    showToast(`Delivery city: ${resolved.label}`);
   }
   filterLocation.addEventListener("change", applyLocationInput);
   filterLocation.addEventListener("keydown", (e) => {
@@ -2417,24 +1869,6 @@
     renderResults();
   });
 
-  const quickStoreBar = document.getElementById("quickStoreBar");
-  if (quickStoreBar) {
-    quickStoreBar.addEventListener("click", (e) => {
-      const btn = e.target.closest(".store-qchip");
-      if (!btn) return;
-      const store = btn.dataset.store;
-      if (store === "all") {
-        activePlatforms = ["myntra", "flipkart", "amazon", "ajio", "shopsy", "ondc"];
-      } else {
-        activePlatforms = [store];
-      }
-      document.querySelectorAll("#platformToggles .plat-chip").forEach((c) => {
-        c.classList.toggle("active", activePlatforms.includes(c.dataset.platform));
-      });
-      renderResults();
-    });
-  }
-
   const PRESET_WEIGHTS = {
     balanced: null,
     budget: { preference: 20, price: 45, quality: 15, delivery: 10, trust: 10 },
@@ -2450,25 +1884,17 @@
     customWeights = PRESET_WEIGHTS[chip.dataset.preset] || null;
     syncSlidersToWeights(customWeights || Engine.DEFAULT_WEIGHTS);
     renderResults();
-    showToast(`TOPSIS mode: ${chip.textContent.trim()}`);
+    showToast(`Ranking for: ${chip.textContent.trim().toLowerCase()}`);
   });
 
   function renderWelcomeBubble() {
     appendMessage("bot", `
-      Namaste! Main <strong>ShopSathi v2.6</strong> hoon. Apni need Hinglish ya English mein likho (typos &amp; ₹50k budgets chalenge), 🎙️ bolo, ya 📷 photo upload karo.
+      Namaste! Jo chahiye woh Hinglish ya English mein likhiye. Spelling galat ho to bhi chalega.
       <div class="chat-starter-grid">
-        <button type="button" class="chat-starter-card js-starter-query" data-query="₹1,200 ke andar pastel green pure cotton kurta chahiye, size M, easy return">
-          <span>👘 Pastel Cotton Kurta ≤ ₹1,200</span><span>Try ↗</span>
-        </button>
-        <button type="button" class="chat-starter-card js-starter-query" data-query="Best 5G mobile phone under 18k">
-          <span>📱 5G Smartphones under 18k</span><span>Try ↗</span>
-        </button>
-        <button type="button" class="chat-starter-card js-starter-query" data-query="Student coding laptop 16GB RAM under 50k">
-          <span>💻 Coding Laptops 16GB ≤ 50k</span><span>Try ↗</span>
-        </button>
-        <button type="button" class="chat-starter-card js-starter-query" data-query="White sneekrs under 2000 size 8 college wear">
-          <span>👟 White sneekrs (Typo Test)</span><span>Try ↗</span>
-        </button>
+        <button type="button" class="chip js-starter-query" data-query="₹1,200 ke andar pastel green pure cotton kurta chahiye, size M, easy return">Cotton kurta under ₹1,200</button>
+        <button type="button" class="chip js-starter-query" data-query="Best 5G mobile phone under 18k">5G phone under 18k</button>
+        <button type="button" class="chip js-starter-query" data-query="Student coding laptop 16GB RAM under 50k">Coding laptop under 50k</button>
+        <button type="button" class="chip js-starter-query" data-query="White sneekrs under 2000 size 8 college wear">White sneekrs under 2000</button>
       </div>
     `);
   }
@@ -2482,7 +1908,7 @@
   document.getElementById("btnWaDemo").addEventListener("click", () => {
     moreMenu.classList.remove("open");
     if (!waMessages.children.length) {
-      appendWaBubble("in", "Namaste! Main <strong>ShopSathi Bot</strong> hoon. Apni query bhejein ya product link forward karein — top 3 picks yahin milenge!");
+      appendWaBubble("in", "Namaste! Jo chahiye woh likhiye, ya product ka link bhejiye. Top 3 options yahin milenge.");
     }
     document.getElementById("waModal").classList.add("open");
   });
@@ -2518,22 +1944,19 @@
     const res = Engine.matchSharedLink(catalog, val, state.location);
     const box = document.getElementById("shareLinkResults");
     if (!res.alternatives.length) {
-      box.innerHTML = `<p style="font-size:0.82rem; color:var(--text-muted);">No direct match found — include keywords like "cotton kurta" or "white sneakers".</p>`;
+      box.innerHTML = `<p class="empty">Nothing found. Try words like "cotton kurta" or "white sneakers".</p>`;
       return;
     }
     box.innerHTML = res.alternatives.map((p) => `
       <div class="list-item">
         <div class="list-item-main">
-          <div class="mini-studio-thumb" aria-hidden="true">${getCategorySvgIcon(p.category, p.swatch, `sl-${p.id}`)}</div>
-          <div style="min-width:0;">
+          <div class="thumb">${renderPhoto(p.category)}</div>
+          <div>
             <strong>${escapeHtml(p.title)}</strong>
-            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:3px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span class="platform-pill platform-${p.platform.toLowerCase()}" style="padding:1px 7px; font-size:0.65rem;">${p.platform}</span>
-              <strong style="color:var(--trust);">₹${formatInr(getNetPrice(p))}</strong> · TOPSIS ${p.matchScore}% · ${p.deliveryDays}d ETA
-            </div>
+            <p class="muted">₹${formatInr(getNetPrice(p))} on ${p.platform}, ${p.matchScore}% match, ${deliveryText(p.deliveryDays)}</p>
           </div>
         </div>
-        <a href="${buildPlatformUrl(p)}" target="_blank" rel="noopener noreferrer" class="btn-primary js-buy-link" data-id="${p.id}" data-platform="${p.platform}" style="flex:none; padding:6px 12px;">Open ↗</a>
+        <a href="${buildPlatformUrl(p)}" target="_blank" rel="noopener noreferrer" class="btn-primary js-buy-link" data-id="${p.id}" data-platform="${p.platform}">Buy</a>
       </div>
     `).join("");
   });
@@ -2542,7 +1965,6 @@
     const waInput = document.getElementById("alertWaPhoneInput");
     if (waInput) waInput.value = state.waPhone || "";
     renderAlertsModal();
-    refreshAlertsSyncStatus();
     document.getElementById("alertsModal").classList.add("open");
   });
 
@@ -2552,21 +1974,18 @@
       const waInput = document.getElementById("alertWaPhoneInput");
       const raw = waInput ? waInput.value.replace(/[^\d]/g, "") : "";
       if (raw && (raw.length < 10 || raw.length > 15)) {
-        showToast("Valid 10–15 digit WhatsApp number daalo (e.g. 9198XXXXXXXX)");
+        showToast("Please enter a number with 10 to 15 digits");
         return;
       }
       state.waPhone = raw;
       persistState();
-      state.alerts.forEach((a) => syncAlertToServer(a));
-      showToast(raw ? "WhatsApp alerts number saved" : "WhatsApp number cleared");
+      showToast(raw ? "Number saved in this browser" : "Number removed");
     });
   }
 
   document.getElementById("alertsList").addEventListener("click", (e) => {
     const del = e.target.closest(".js-del-alert");
     if (del) {
-      const removed = state.alerts.find((a) => a.id === del.dataset.id);
-      if (removed) deleteAlertOnServer(removed);
       state.alerts = state.alerts.filter((a) => a.id !== del.dataset.id);
       persistState();
       renderAlertsModal();
@@ -2575,7 +1994,7 @@
     const sim = e.target.closest(".js-sim-drop");
     if (sim) {
       const a = state.alerts.find((x) => x.id === sim.dataset.id);
-      if (a) showToast(`Price Drop: ${a.title.slice(0, 26)}... now ₹${formatInr(a.targetPrice)} on ${a.platform}`);
+      if (a) showToast(`[DEMO] Price drop: ${a.title.slice(0, 26)}... now ₹${formatInr(a.targetPrice)} on ${a.platform}`);
     }
   });
 
@@ -2590,12 +2009,12 @@
     state = { location: "Haridwar (249401)", waPhone: "", alerts: [], wishlist: [], cart: [], recentSearches: [], cartBudget: 3000, clicks: [] };
     compareIds = [];
     chatMessages.innerHTML = "";
-    appendMessage("bot", "Aapka saara local data, cart, alerts aur chat history erase ho gaya hai.");
+    appendMessage("bot", "Aapka saara data delete ho gaya hai.");
     persistState();
     updateCompareBar();
     resetAllFilters(false);
     document.getElementById("privacyModal").classList.remove("open");
-    showToast("All user data erased");
+    showToast("All your data is deleted");
   });
 
   document.getElementById("btnOpenCompare").addEventListener("click", openCompareModal);
@@ -2646,7 +2065,7 @@
     if (copyBtn) {
       const code = copyBtn.dataset.code;
       if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
-      showToast(`Copied coupon code: ${code}`);
+      showToast(`Copied ${code}`);
     }
 
     const bundleBtn = e.target.closest(".js-compare-bundle");
@@ -2665,7 +2084,7 @@
       const id = compBtn.dataset.id;
       if (compareIds.includes(id)) compareIds = compareIds.filter((x) => x !== id);
       else if (compareIds.length < 3) compareIds.push(id);
-      else { showToast("Max 3 products can be compared"); return; }
+      else { showToast("You can compare up to 3 products"); return; }
       updateCompareBar();
       renderResults();
     }
@@ -2688,7 +2107,7 @@
         renderResults();
         openCompareModal();
       }
-      showToast("Opened full comparison from WhatsApp Bot");
+      showToast("Comparison opened");
     }
 
     const quickAlertBtn = e.target.closest(".js-quick-alert");
@@ -2735,7 +2154,7 @@
       const id = qvComp.dataset.id;
       if (compareIds.includes(id)) compareIds = compareIds.filter((x) => x !== id);
       else if (compareIds.length < 3) compareIds.push(id);
-      else { showToast("Max 3 products can be compared"); return; }
+      else { showToast("You can compare up to 3 products"); return; }
       updateCompareBar();
       renderResults();
       openQuickViewModal(id);
@@ -2752,18 +2171,7 @@
     const qvVault = e.target.closest(".js-qv-vault");
     if (qvVault && qvVault.dataset.id) {
       const p = getRankedItemById(qvVault.dataset.id);
-      if (p && window.ShopSathiPhase2Plus && typeof window.ShopSathiPhase2Plus.logOrder === "function") {
-        window.ShopSathiPhase2Plus.logOrder({
-          title: p.title,
-          platform: p.platform,
-          price: getNetPrice(p),
-          returnDays: p.returnDays || 10,
-          warrantyMonths: /mobile|laptop|earbuds|watch/i.test(p.category) ? 12 : 0
-        });
-        showToast("🛡️ Logged to Return & Warranty Vault (Phase 2)!");
-      } else {
-        showToast("Open Phase 2 Scale Suite to track orders in Vault");
-      }
+      if (p) trackReturn(p);
       return;
     }
 
@@ -2790,7 +2198,7 @@
       if (qvModal && qvModal.classList.contains("open") && activeQuickViewId) {
         openQuickViewModal(activeQuickViewId);
       }
-      showToast(currentSlots.size ? `Filtered by size/variant: ${currentSlots.size}` : "Size filter cleared");
+      showToast(currentSlots.size ? `Showing ${currentSlots.size} only` : "Size filter removed");
       return;
     }
 
@@ -2808,23 +2216,18 @@
     });
   }
 
-  // Focus Grid / Collapsible AI Chat Mode
+  // Show or hide the chat
   function toggleFocusGrid(forceState) {
     if (!workspaceEl) return;
     const isCollapsed = typeof forceState === "boolean"
       ? forceState
       : !workspaceEl.classList.contains("chat-collapsed");
     workspaceEl.classList.toggle("chat-collapsed", isCollapsed);
-    if (btnFocusGrid) {
-      btnFocusGrid.classList.toggle("active-toggle", isCollapsed);
-      btnFocusGrid.textContent = isCollapsed ? "💬 Show Chat" : "⛶ Focus Grid";
-    }
-    showToast(isCollapsed ? "⛶ Full-Width Focus Grid enabled" : "💬 Chat panel restored");
+    if (btnFocusGrid) btnFocusGrid.textContent = isCollapsed ? "Show chat" : "Hide chat";
   }
   if (btnFocusGrid) btnFocusGrid.addEventListener("click", () => toggleFocusGrid());
-  if (btnCollapseChat) btnCollapseChat.addEventListener("click", () => toggleFocusGrid(true));
 
-  // 1-Click Quick Budget Bar
+  // Quick budget buttons
   if (quickBudgetBar) {
     quickBudgetBar.addEventListener("click", (e) => {
       const chip = e.target.closest(".budget-qchip");
@@ -2837,56 +2240,30 @@
       currentSlots.maxPrice = nextVal >= 60000 ? null : nextVal;
       if (nextVal >= 60000) currentSlots.minPrice = null;
       renderResults();
-      showToast(nextVal >= 60000 ? "💰 Budget filter cleared (All prices)" : `💰 Budget capped at ≤ ₹${formatInr(nextVal)}`);
-    });
+          });
   }
 
-  // 1-Click Live Bank / UPI Card Offer Pills
-  if (quickBankBar) {
-    quickBankBar.addEventListener("click", (e) => {
-      const chip = e.target.closest(".bank-qchip");
-      if (!chip) return;
-      const bank = chip.dataset.bank || "none";
-      selectedBankCard = selectedBankCard === bank && bank !== "none" ? "none" : bank;
-      filterBankCard.value = selectedBankCard;
-      renderResults();
-      showToast(selectedBankCard === "none" ? "💳 Card/UPI offer cleared" : `💳 ${selectedBankCard.toUpperCase()} discount applied across all stores`);
-    });
-  }
-
-  // Apple/Linear Style Spotlight Command Palette (⌘K)
+  // Quick search (Ctrl or Cmd + K)
   let cmdActiveIndex = 0;
   let cmdCurrentItems = [];
 
   function buildCommandItems(rawQuery) {
     const q = (rawQuery || "").trim().toLowerCase();
     const list = [
-      { group: "Quick Actions", label: "🌙 Toggle Dark / Light Mode", sub: "Theme", run: () => btnThemeToggle && btnThemeToggle.click() },
-      { group: "Quick Actions", label: "⛶ Toggle 4-Column Focus Grid / Chat", sub: "Layout", run: () => toggleFocusGrid() },
-      { group: "Quick Actions", label: "🛒 Open Multi-Store Budget Cart", sub: `${state.cart.length} items`, run: () => { renderCartModal(); document.getElementById("cartModal").classList.add("open"); } },
-      { group: "Quick Actions", label: "♡ Toggle Saved Wishlist Filter", sub: `${state.wishlist.length} saved`, run: () => btnSavedOnly && btnSavedOnly.click() },
-      { group: "Quick Actions", label: "⚖️ Compare Top 3 Products", sub: "TOPSIS", run: () => document.getElementById("btnCompareTop3").click() },
-      { group: "Quick Actions", label: "🧠 See How Ranking Works", sub: "Best value + budget cart", run: () => openAlgoLab("pareto") },
-      { group: "Quick Actions", label: "🚀 Switch to Phase 2 Scale Suite", sub: "Module", run: () => { const b = document.getElementById("btnPhase2Mode"); if (b) b.click(); } },
-      { group: "Quick Actions", label: "↺ Reset All Filters", sub: "Clear", run: () => resetAllFilters(true) }
+      { group: "Actions", label: "Open cart", sub: `${state.cart.length} products`, run: () => { renderCartModal(); document.getElementById("cartModal").classList.add("open"); } },
+      { group: "Actions", label: "Show saved products", sub: `${state.wishlist.length} saved`, run: () => btnSavedOnly && btnSavedOnly.click() },
+      { group: "Actions", label: "Compare top 3 products", sub: "", run: () => document.getElementById("btnCompareTop3").click() },
+      { group: "Actions", label: "See how ranking works", sub: "", run: () => openAlgoLab("pareto") },
+      { group: "Actions", label: "Show or hide the chat", sub: "", run: () => toggleFocusGrid() },
+      { group: "Actions", label: "Open Phase 2", sub: "", run: () => { const b = document.getElementById("btnPhase2Mode"); if (b) b.click(); } },
+      { group: "Actions", label: "Clear all filters", sub: "", run: () => resetAllFilters(true) }
     ];
 
-    const cats = [
-      ["mobile", "📱 5G Smartphones"],
-      ["earbuds", "🎧 ANC Earbuds"],
-      ["laptop", "💻 Coding Laptops"],
-      ["kurta", "👘 Pure Cotton Kurtas"],
-      ["sneakers", "👟 Sneakers & Shoes"],
-      ["jeans", "👖 Slim Jeans"],
-      ["tshirt", "👕 Heavyweight T-Shirts"],
-      ["backpack", "🎒 Urban Backpacks"],
-      ["watch", "⌚ Smartwatches"]
-    ];
-    cats.forEach(([c, label]) => {
+    Object.entries(CATEGORY_NAMES).forEach(([c, label]) => {
       list.push({
         group: "Categories",
-        label: `Jump to ${label}`,
-        sub: `cat:${c}`,
+        label,
+        sub: "",
         run: () => {
           filterCategory.value = c;
           currentSlots.category = c;
@@ -2897,9 +2274,9 @@
 
     catalog.filter((p) => !p.isSponsored).forEach((p) => {
       list.push({
-        group: "Products (Open Quick-View)",
-        label: `${p.brand} · ${p.title}`,
-        sub: `₹${formatInr(getNetPrice(p))} · ${p.platform}`,
+        group: "Products",
+        label: p.title,
+        sub: `₹${formatInr(getNetPrice(p))} on ${p.platform}`,
         searchBlob: `${p.title} ${p.brand} ${p.category} ${p.color} ${p.platform} ${p.fabric}`.toLowerCase(),
         run: () => openQuickViewModal(p.id)
       });
@@ -2907,7 +2284,7 @@
 
     const filtered = q
       ? list.filter((item) => (item.searchBlob || `${item.label} ${item.sub} ${item.group}`).toLowerCase().includes(q))
-      : list.slice(0, 14);
+      : list.slice(0, 16);
     return filtered.slice(0, 18);
   }
 
@@ -2915,7 +2292,7 @@
     if (!cmdPaletteList) return;
     cmdCurrentItems = buildCommandItems(query);
     if (!cmdCurrentItems.length) {
-      cmdPaletteList.innerHTML = `<div style="padding:20px; text-align:center; font-size:0.82rem; color:var(--text-muted);">No matching commands or products for "${escapeHtml(query)}".</div>`;
+      cmdPaletteList.innerHTML = `<div class="empty">Nothing found for "${escapeHtml(query)}".</div>`;
       return;
     }
     cmdActiveIndex = Math.max(0, Math.min(cmdActiveIndex, cmdCurrentItems.length - 1));
@@ -2982,7 +2359,7 @@
     });
   }
 
-  // Mobile Sticky Bottom Action Dock
+  // Bottom bar on phones
   const mobileBottomDock = document.getElementById("mobileBottomDock");
   if (mobileBottomDock) {
     mobileBottomDock.addEventListener("click", (e) => {
@@ -3014,12 +2391,10 @@
     categoryPillsBar.querySelectorAll(".cat-pill").forEach((pill) => {
       const cat = pill.dataset.cat;
       const cnt = cat === "all" ? organicCatalog.length : organicCatalog.filter((p) => p.category === cat).length;
-      if (cat === "all") pill.innerHTML = `All <span class="cat-pill-count">${cnt}</span>`;
-      else pill.insertAdjacentHTML("beforeend", `<span class="cat-pill-count">${cnt}</span>`);
+      pill.querySelector(".cat-pill-count").textContent = cnt;
     });
   }
 
-  headerLocation.textContent = state.location;
   filterLocation.value = state.location;
   updateCounters();
   renderWelcomeBubble();
